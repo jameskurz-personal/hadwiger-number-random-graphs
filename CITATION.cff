@@ -1,0 +1,49 @@
+cff-version: 1.2.0
+type: software
+message: "Please cite the paper and the version of the accompanying software you used."
+title: "Concentration of the Hadwiger Number of Random Graphs"
+version: "2.0.0"
+date-released: "2026-12-30"
+doi: "10.5281/zenodo.25645471"
+url: "https://hexagonmath.org/2612.08099"
+repository-code: "https://github.com/jameskurz-personal/hadwiger-number-random-graphs"
+license: "MIT"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25645471"
+    description: "Zenodo concept DOI (all versions)"
+  - type: doi
+    value: "10.5281/zenodo.25645472"
+    description: "Zenodo v1.0.0 record"
+  - type: url
+    value: "https://hexagonmath.org/2612.08099"
+    description: "Hexagon Math record (2612.08099)"
+authors:
+  - family-names: Kurz
+    given-names: James
+    affiliation: Independent Researcher
+    email: james.kurz@gmail.com
+    orcid: "https://orcid.org/0009-0005-1784-7675"
+abstract: >-
+  Proves two-point concentration of the Hadwiger number in G(n, M) along all n
+  for 0 < p <= 1 - eps with -ln(1 - p) ln n / (ln ln n)^2 -> infinity and
+  M = p C(n, 2) + O(n), characterizes concentration in G(n, p) via the realized
+  edge count, shows non-concentration at p = 1/n, and determines the dense
+  limits for 1 - p = n^{-beta} and 1 - p = c/n.
+keywords:
+  - random-graphs
+  - graph-minors
+  - hadwiger-number
+  - probabilistic-combinatorics
+  - concentration
+preferred-citation:
+  type: article
+  title: "Concentration of the Hadwiger Number of Random Graphs"
+  version: "2.0.0"
+  authors:
+    - family-names: Kurz
+      given-names: James
+      affiliation: Independent Researcher
+      email: james.kurz@gmail.com
+      orcid: "https://orcid.org/0009-0005-1784-7675"
+  year: 2026

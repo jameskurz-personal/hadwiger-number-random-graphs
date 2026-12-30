@@ -1,0 +1,362 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Finite Combinatorial, Probabilistic, and Real-Analytic Proof Engines for the Hadwiger Number of Random Graphs"
+  description: >-
+    Companion Lean 4.37.0 library verifying 109 audited public theorems across
+    six finite proof-engine modules (71 across Pillars 1--5 plus 38 scalar and
+    one-dimensional Gaussian theorems in HadwigerGnp.RemCrossoverAndDense)
+    together with 26 Palomar-packaged verbatim twins in PalomarChallenge.lean
+    and PalomarSolution.lean (135 declarations audited in Audit.lean; 9 built
+    proof-side modules totaling 3,921 lines plus the 370-line Mathlib-only
+    PalomarChallenge.lean statement stub containing 26 intentional sorry
+    placeholders by design, and 2 standalone kernel verification runners in
+    tools/). Zero sorry, zero admit, zero native_decide, and zero warnings
+    under `lake build --wfail`; all 9 built modules pass `leanchecker -v`
+    kernel replay; all 135 audited declarations and all 425 project constants
+    (50,246 reachable constants including Mathlib and core) depend strictly on
+    [propext, Classical.choice, Quot.sound]; KernelCompare verifies 26
+    flagship theorem types and 33 definitions with 0 mismatches.
+    Scope: this library checks finite combinatorial, negative-association,
+    scalar-algebra, convexity, and one-dimensional Gaussian measure identities
+    used in the companion manuscript. It does not formalize random graphs
+    G(n, M) or G(n, p), clique minors, second-moment sums, Karp--Sipser's
+    theorem, or the asymptotic Theorems 1--4, which are proved on paper.
+  authors:
+    - James Kurz
+  responsible_maintainers:
+    - James Kurz
+  license: MIT
+
+classification:
+  arxiv:
+    - math.CO
+    - math.PR
+  msc2020:
+    - 05C80
+    - 05C83
+    - 60C05
+    - 60F05
+
+sources:
+  - title: "Concentration of the Hadwiger Number of Random Graphs"
+    authors:
+      - James Kurz
+    id: "hadwiger-number-random-graphs-preprint"
+    type: paper
+    location: "https://github.com/jameskurz-personal/hadwiger-number-random-graphs"
+    relationship: partial_formalization
+    author_endorsement: participated
+    note: >-
+      Preprint by James Kurz (ORCID 0009-0005-1784-7675, Independent
+      Researcher). This Lean 4.37.0 package formalizes 109 audited public core
+      theorems across 6 modules (including 38 scalar-algebra and 1D-Gaussian
+      theorems in RemCrossoverAndDense.lean) and 26 Palomar-packaged flagship
+      theorems (135 audited declarations in Audit.lean) with strictly standard
+      axioms [propext, Classical.choice, Quot.sound]. The asymptotic random
+      graph models G(n, M) and G(n, p), clique minors, second-moment sums,
+      Karp--Sipser's theorem, and Theorems 1--4 remain proved on paper outside
+      this Lean formalization.
+  - title: "Hadwiger's conjecture is true for almost every graph"
+    authors:
+      - Bela Bollobas
+      - Paul A. Catlin
+      - Paul Erdos
+    id: "10.1016/S0195-6698(80)80001-1"
+    type: paper
+    location: "European J. Combin. 1 (1980), no. 3, 195--199"
+    relationship: background
+    note: "Leading asymptotic h(G(n, p)) = (1 + o(1)) n / sqrt(log_b n) for constant p in (0, 1)."
+  - title: "The order of the largest complete minor in a random graph"
+    authors:
+      - Nikolaos Fountoulakis
+      - Daniela Kuhn
+      - Deryk Osthus
+    id: "10.1002/rsa.20215"
+    type: paper
+    location: "Random Structures & Algorithms 33 (2008), no. 2, 127--141 (arXiv:0705.0325)"
+    relationship: background
+    note: "Extends leading-order asymptotics of the Hadwiger number to sparse random graphs C/n < p < 1 - eps."
+  - title: "Negative association of random variables, with applications"
+    authors:
+      - Kumar Joag-Dev
+      - Frank Proschan
+    id: "10.1214/aos/1176346079"
+    type: paper
+    location: "Ann. Statist. 11 (1983), no. 1, 286--295"
+    relationship: background
+    note: "Property P7 (closure of negative association under independent products), proved unconditionally on finite Boolean product spaces in Pillar 1."
+  - title: "The birth of the giant component"
+    authors:
+      - Svante Janson
+      - Donald E. Knuth
+      - Tomasz Luczak
+      - Boris Pittel
+    id: "10.1002/rsa.3240040303"
+    type: paper
+    location: "Random Structures & Algorithms 4 (1993), no. 3, 233--358 (arXiv:math/9310236)"
+    relationship: background
+    note: "Theorem 7, eq. (15.1): limiting kernel distribution at p = 1/n used for the Theorem 3 boundary counterexample."
+  - title: "Combinatorial optimization in random graphs: interpolation method"
+    authors:
+      - Mohsen Bayati
+      - David Gamarnik
+      - Prasad Tetali
+    id: "10.1214/12-AOP816"
+    type: paper
+    location: "Ann. Probab. 41 (2013), no. 6, 4080--4115 (arXiv:0912.2444)"
+    relationship: background
+    note: "Existence of the limiting independence ratio alpha_c of G(n, c/n) used in Theorem 4(c)."
+
+related_formalizations: []
+
+status:
+  scope: >-
+    Partial formalization in Lean 4.37.0 of 109 audited public core theorems
+    across six finite proof-engine modules (71 across Pillars 1--5 plus 38
+    scalar-algebra and one-dimensional Gaussian theorems in
+    HadwigerGnp.RemCrossoverAndDense), together with 26 Palomar-packaged
+    verbatim twins in PalomarChallenge.lean and PalomarSolution.lean (135
+    audited declarations in Audit.lean). All 9 built proof-side files (3,921
+    lines; 4,291 lines including the 370-line Mathlib-only PalomarChallenge.lean
+    stub, plus 2 kernel audit runners in tools/) compile with zero sorry, zero
+    warnings (`lake build --wfail`), zero native_decide, zero custom axioms,
+    and strictly standard Lean axioms [propext, Classical.choice, Quot.sound].
+    All 9 built modules pass `leanchecker -v` kernel replay, all 425 project
+    constants (50,246 reachable constants including Mathlib and core) pass
+    AxiomSweep.lean, and KernelCompare.lean matches 26 flagship theorems and
+    33 definitions with 0 mismatches. Every formalized declaration is a finite
+    combinatorial, probabilistic, scalar-algebraic, or 1D real-analytic/Gaussian
+    statement proved from Mathlib; random graphs G(n, M) and G(n, p), clique
+    minors, second-moment sums, Karp--Sipser's theorem, and the asymptotic
+    Theorems 1--4 remain proved on paper outside this Lean formalization.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: PalomarHadwigerGnp.condExpBlock_mul_le_of_zero
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.condCovBlock_nonpos
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.prodMeasureWeight_isNA
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.na_prod_le
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.naEmptyProb_eq_naFactor
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.na_log_ratio_upper_bound
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.disjointBlock_overlap_le
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.bernoulli_exp_mgf_eq_prod
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.connectivity_adjacency_decoupling_bound
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.pivotal_edge_double_counting
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.edge_count_domination
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.nonEquitable_deficit_identity
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.caseII_ks1_lower_bound
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.caseII_pigeonhole_third
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.pairOverlap_gap_le
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.contingency_table_pairOverlap_gap
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.v1Poly_nonpos
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.stage2_S2_coeff_identity
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.orthogonal_cov_double_cancellation
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.outsidePivotal_union_card_le
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.stage2_pivotal_step_le_three_div_s1
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.regimeBGtot_exact_identity
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.regimeBGtot_strict_neg
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.dtSensitivity_regime_identities
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.stdNormalCDF_symm_interval_lt_one
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+    - declaration: PalomarHadwigerGnp.stdNormalCDF_two_point_le_symm
+      file: lean/PalomarSolution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: lean/comparator_hadwiger_gnp.json
+      literature_dependencies: []
+
+alignment:
+  - informal_claim: "Block-conditioned negative association, Joag-Dev--Proschan Property P7 on finite Boolean products, multi-block product upper bound, exact marginal factor, and log-ratio bound."
+    declaration: PalomarHadwigerGnp.condCovBlock_nonpos
+    module: PalomarChallenge
+    status: proved
+    note: "Accompanied by condExpBlock_mul_le_of_zero, prodMeasureWeight_isNA, na_prod_le, naEmptyProb_eq_naFactor, and na_log_ratio_upper_bound."
+  - informal_claim: "Connectivity--adjacency overlap and Cauchy--Schwarz decoupling, pivotal-edge double-counting over Finset.powersetCard, edge-count domination, and extension principle."
+    declaration: PalomarHadwigerGnp.connectivity_adjacency_decoupling_bound
+    module: PalomarChallenge
+    status: proved
+    note: "Accompanied by disjointBlock_overlap_le, bernoulli_exp_mgf_eq_prod, pivotal_edge_double_counting, and edge_count_domination."
+  - informal_claim: "Non-equitable deficit identity k_s + D_- = m + D_+, large-block lower bound k_d >= k - 2 D_+, pigeonhole bound, and deterministic pair-overlap gap d(e, f) <= s^2 - s."
+    declaration: PalomarHadwigerGnp.nonEquitable_deficit_identity
+    module: PalomarChallenge
+    status: proved
+    note: "Accompanied by caseII_ks1_lower_bound, caseII_pigeonhole_third, pairOverlap_gap_le, and contingency_table_pairOverlap_gap."
+  - informal_claim: "V_1 polynomial non-positivity, Stage-2 S^2 and orthogonal falling-factorial double cancellations, and deterministic outside pivotal-vertex bounds."
+    declaration: PalomarHadwigerGnp.stage2_pivotal_step_le_three_div_s1
+    module: PalomarChallenge
+    status: proved
+    note: "Accompanied by v1Poly_nonpos, stage2_S2_coeff_identity, orthogonal_cov_double_cancellation, and outsidePivotal_union_card_le."
+  - informal_claim: "2D Regime B algebraic identity, transition-window standard deviation algebra, and discrete-Gaussian two-point non-concentration."
+    declaration: PalomarHadwigerGnp.stdNormalCDF_two_point_le_symm
+    module: PalomarChallenge
+    status: proved
+    note: "Accompanied by regimeBGtot_exact_identity, regimeBGtot_strict_neg, dtSensitivity_regime_identities, and stdNormalCDF_symm_interval_lt_one."
+  - informal_claim: "Constrained-prefix crossover penalty C(A, V) = (sqrt(V/2) - sqrt(max A 0))_+^2 (variational characterization, convexity, derivative, square-root modulus), exact -x/2 conditioning polynomial, capped second-moment corners, dense beta = 1 constant (1 + gamma + gamma^2/2)/2 in (0.8639, 0.8641), block-count inequality, threshold slope bounds, and clipped rounded Gaussian tail/non-concentration."
+    declaration: HadwigerGnp.RemCrossover.penalty_isLeast
+    module: HadwigerGnp.RemCrossoverAndDense
+    status: proved
+    note: "38 audited declarations in HadwigerGnp.RemCrossoverAndDense (scalar algebra and 1D Gaussian measure only)."
+  - informal_claim: "Asymptotic random-graph theorems: G(n, M) and G(n, p) spaces, clique minors, second-moment sums, Karp--Sipser theorem, and full asymptotic Theorems 1--4."
+    declaration: ""
+    module: ""
+    status: not-formalized
+    note: "Proved on paper in paper/paper.tex outside this Lean 4.37.0 library; Lean formalizes 109 finite combinatorial, scalar-algebraic, and 1D Gaussian identities (plus 26 Palomar twins)."
+
+automation:
+  methods:
+    - method: agent
+      models:
+        - Anthropic models
+        - OpenAI models
+        - Google models
+        - xAI models
+      tool_setup: >-
+        Human-directed research program and adversarial multi-model
+        verification workflow orchestrated by James Kurz with independent Lean
+        4.37.0 kernel verification.
+      notes: >-
+        Developed with AI research assistance across Anthropic, OpenAI, Google,
+        and xAI models; the author has not checked every line of every written
+        proof by hand, and the manuscript has not yet undergone external human
+        peer review.
+
+review:
+  status: self-assessed
+  notes: >-
+    Verified mechanically by the Lean 4.37.0 kernel across all 5 gates
+    (lean/verify_all.sh: zero sorry in all 9 built proof-side modules, zero
+    warnings under `lake build --wfail`, 9/9 modules replayed by leanchecker,
+    135 audited declarations and 425 project constants depending strictly on
+    [propext, Classical.choice, Quot.sound], and 26/26 theorems + 33/33
+    definitions matched with 0 mismatches by KernelCompare.lean). Manuscript
+    proofs have not yet undergone external human peer review.

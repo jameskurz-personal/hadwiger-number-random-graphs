@@ -1,0 +1,1002 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.98in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\newtheorem{maintheorem}{Theorem}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\numberwithin{equation}{section}
+
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Exp}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\bfone}{\mathbf{1}}
+\newcommand{\Bin}{\mathrm{Bin}}
+\newcommand{\calA}{\mathcal{A}}
+\newcommand{\calB}{\mathcal{B}}
+\newcommand{\calC}{\mathcal{C}}
+\newcommand{\calE}{\mathcal{E}}
+\newcommand{\calF}{\mathcal{F}}
+\newcommand{\calG}{\mathcal{G}}
+\newcommand{\calP}{\mathcal{P}}
+\newcommand{\calR}{\mathcal{R}}
+\newcommand{\calV}{\mathcal{V}}
+
+\title{\textbf{Concentration of the Hadwiger Number\\of Random Graphs}}
+
+\author{James Kurz\thanks{Independent Researcher. Email: \texttt{james.kurz@gmail.com}. ORCID: \href{https://orcid.org/0009-0005-1784-7675}{0009-0005-1784-7675}. Verification scripts (\texttt{verify/}) and Lean~4.37.0 library (\texttt{lean/}) are archived at \url{https://github.com/jameskurz-personal/hadwiger-number-random-graphs}.}}
+
+\date{December 2026}
+
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\allowdisplaybreaks
+\emergencystretch=2.0em
+\raggedbottom
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In a uniform graph with $M = p\binom{n}{2} + O(n)$ edges, the largest order of a clique minor lies on two deterministic consecutive integers with probability tending to one. This holds along the full sequence for $0 < p \le 1 - \varepsilon$ and $-\ln(1 - p)\ln n / (\ln\ln n)^2 \to \infty$, in particular at fixed density. For fixed $p$ in the independent-edge model, the corresponding pair depends on the realized edge count. For $p = 1/n$, each of the values $3$, $4$, and $5$ has probability bounded away from zero.
+
+In the dense power-law regime $1 - p = n^{-\beta}$ ($\beta > 0$ fixed), the normalized Hadwiger number $h(G(n, p))/n$ converges in probability to $1/\lceil \beta^{-1/2}\rceil$ for $\beta \neq 1$ and to $(1 + \gamma + \gamma^2/2)/2$ ($\gamma e^\gamma = 1$) at $\beta = 1$. Across $1 - p = c/n$ ($c > 0$ fixed), $h(G(n, p))/n$ decreases continuously from $1$ to $1/2$ with the limiting independence ratio of $G(n, c/n)$.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction, Prior Art, and Main Results}
+\label{sec:intro}
+% =====================================================================
+
+The \emph{Hadwiger number} $h(G)$ of a finite simple graph $G$ is the largest integer $t$ such that $G$ contains the complete graph $K_t$ as a minor; equivalently, $G$ admits a \emph{$K_t$-model} $\calV = \{V_1, \dots, V_t\}$ consisting of $t$ pairwise disjoint nonempty vertex subsets (branch sets) such that each induced subgraph $G[V_i]$ is connected and $e_G(V_i, V_j) \ge 1$ for every $1 \le i < j \le t$.
+
+In 1980, Bollob\'as, Catlin, and Erd\H{o}s~\cite{BollobasCatlinErdos1980} established the leading asymptotic of $h(G(n, p))$ for fixed $p \in (0, 1)$, setting $b := 1/(1 - p)$:
+\[
+h\bigl(G(n, p)\bigr) \;=\; \bigl(1 + o(1)\bigr)\frac{n}{\sqrt{\log_b n}} \qquad \text{whp},
+\]
+with explicit two-sided bounds at $p = 1/2$, namely $n / (\sqrt{\log_2 n} + 4) \le h(G(n, 1/2)) \le n / \sqrt{\log_2 n - d\log_2\log_2 n}$ for every fixed $d > 2$. This left an additive \emph{location uncertainty} of order $\Theta(n / \ln n)$. Subsequent work determined leading-order asymptotics across sparser regimes and related minor parameters: Fountoulakis, K\"uhn, and Osthus~\cite{FountoulakisKuhnOsthus2008} proved $(1 \pm \varepsilon)$-asymptotics for $C/n < p < 1 - \varepsilon$ and order $\Theta(\sqrt{n})$ at $p = C/n$; Krivelevich and Sudakov~\cite{KrivelevichSudakov2009} established minor bounds via vertex expansion; Buci\'c, Fox, and Sudakov~\cite{BucicFoxSudakov2022} and Wales~\cite{Wales2021} studied extremal clique minors; Illingworth and Wood~\cite{IllingworthWood2024} resolved the dominating Hadwiger number $\mathrm{domhad}(G(n, p)) = (1 + o(1))n/\log_b n$; and Axenovich and Steiner~\cite{AxenovichSteiner2026} investigated Ramsey numbers for minors.
+
+Separately from location, modifying all edges incident to a single vertex changes $h(G)$ by at most~$1$, so the vertex-exposure martingale of Shamir and Spencer~\cite{ShamirSpencer1987} and McDiarmid's bounded-differences inequality~\cite{McDiarmid1989} yield an unlocated concentration width of $\omega(n)\sqrt{n}$ (standard deviation $O(\sqrt{n})$) in both $G(n, p)$ and $G(n, M)$ (via monotonicity of~$h$). Meanwhile, sharp concentration and $G(n, M)$ versus $G(n, p)$ dichotomies have been developed extensively for the chromatic number and independence number: Alon and Krivelevich~\cite{AlonKrivelevich1997}, Heckel~\cite{Heckel2020,Heckel2021}, Heckel and Riordan~\cite{HeckelRiordan2023}, Heckel and Panagiotou~\cite{HeckelPanagiotou2024}, and Bohman and Hofstad~\cite{BohmanHofstad2024a,BohmanHofstad2024b}.
+
+In this paper, we determine the concentration width, location, and phase transitions of $h(G)$ across four regimes (summarized in Table~\ref{tab:overview}):
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+\item \emph{Full-sequence two-point concentration in $G(n, M)$ via a constrained-prefix crossover (Theorem~\ref{thm:1}).} Rather than leaving an $N^{o(1)}$ exceptional crossover set around the scale transition, we identify the exact Random-Energy-Model-type penalty $C(A, V) = (\sqrt{V/2} - \sqrt{\max(A, 0)})_+^2$ governing how atypically favorable small-block prefixes trade prefix entropy against large-block extension probability. Including $C(A, V)$ in an explicit test narrows the width of $h(G(n, M))$ to two consecutive integers $\{T - 1, T\}$ whp along \emph{all} integers $n \to \infty$, uniformly for $0 < p \le 1 - \varepsilon$ with $\sqrt{q \ln n}/\ln\ln n \to \infty$ and every $M = p\binom{n}{2} + O(n)$. At simultaneous crossings, the true Hadwiger number sits $(1 + o_{\Prob}(1))s \ln n$ steps below the annealed threshold. We also prove an explicit \emph{uniform margin lemma} inside Theorem~\ref{thm:1} and natural-density-$1$ one-point concentration for fixed $p$ at $M_0(n) = \lfloor p\binom{n}{2}\rfloor$.
+\item \emph{Conditional two-point law and concentration dichotomy in binomial $G(n, p)$ (Theorem~\ref{thm:2}).} Conditioning on $e(G)$ transfers Theorem~\ref{thm:1} to every~$n$ for fixed $p \in (0, 1)$, yielding the conditional two-point law $h(G(n, p)) \in \{T(e(G)) - 1, T(e(G))\}$ whp, exact rounded-Gaussian and clipped-Gaussian limit laws across every scale, and the exact if-and-only-if characterization of subsequences along which two-point concentration holds: $n/n_s \to \infty$ and $(n_{s+1} - n)/s^2 \to \infty$. The crossover moves the \emph{location} by up to $s \ln n$ steps while adding only vanishing \emph{width} $O_p(\beta + b^{-(s+1)})$.
+\item \emph{Sparse two-point and one-point concentration vs.\ critical boundary failure (Theorem~\ref{thm:3}).} Whenever $p \to 0$ with $\sqrt{q\ln n}/\ln\ln n \to \infty$ (i.e.\ $p \gg (\ln\ln n)^2/\ln n$), global edge-count fluctuations shrink below one step, yielding all-sequence two-point concentration in $G(n, p)$ and natural-density-$1$ one-point concentration for $p = 1/\ln\ln n$ and $p = c(\ln n)^{-C}$ ($0 < C < 1$) in both $G(n, p)$ and $G(n, M)$ with $M = p\binom{n}{2} + o(n)$. Conversely, at $p = 1/n$, each of $h \in \{3, 4, 5\}$ occurs with strictly positive limiting lower probability (via Janson--Knuth--\L uczak--Pittel~\cite{JKLP1993} and Martin--Yeo~\cite{MartinYeo2018}), ruling out unrestricted sparse two-point concentration.
+\item \emph{Dense power-law staircase and continuous Karp--Sipser transition window (Theorem~\ref{thm:4}).} For $1 - p = n^{-\beta}$ ($\beta > 0$ fixed), $h(G(n, p))/n \to 1/\lceil \beta^{-1/2}\rceil$ in probability for every $\beta \neq 1$, including the critical equality cases $\beta = 1/s^2$ ($s \ge 2$) via a uniform greedy argument. At $\beta = 1$, however, the ceiling formula fails: $h(G(n, p))/n \to (1 + \gamma + \gamma^2/2)/2 = 0.8639845\dots$ ($\gamma e^\gamma = 1$). Across the continuous window $1 - p = c/n$ ($c > 0$ fixed), an unconditional random-pairing construction proves $0 \le \lfloor (n + \alpha(\overline{G}))/2\rfloor - h(G) = O_{\Prob}(1)$ with bounded expected gap, connecting $h(G)/n$ continuously and strictly monotonically from $1$ ($c \to 0^+$) to $1/2$ ($c \to \infty$) via the limiting independence ratio $\alpha_c$ of $G(n, c/n)$~\cite{BayatiGamarnikTetali2013,KarpSipser1981,GamarnikNowickiSwirszcz2006}.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of results for the Hadwiger number $h(G)$ across edge-density regimes.}
+\label{tab:overview}
+\small
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.25\textwidth} >{\raggedright\arraybackslash}p{0.34\textwidth} >{\raggedright\arraybackslash}p{0.34\textwidth} @{}}
+\toprule
+\textbf{Regime} & \textbf{Location / Limit} & \textbf{Concentration / Fluctuation} \\
+\midrule
+$G(n, M)$, $0 < p \le 1 - \varepsilon$, $\frac{\sqrt{q\ln n}}{\ln\ln n} \to \infty$, $M = p\binom{n}{2} + O(n)$ & Explicit test $T$ with penalty $C(A, V)$; shift $(1 + o_{\Prob}(1))s\ln n$ at simultaneous zero & Two-point $\{T - 1, T\}$ whp along \textbf{all} $n \to \infty$; fixed-$p$ one-point on nat.-density-$1$ set at $M_0 = \lfloor p\binom{n}{2}\rfloor$ (Thm.~\ref{thm:1}) \\
+\addlinespace[4pt]
+$G(n, p)$, fixed $p \in (0, 1)$ & Conditional $\{T(e(G)) - 1, T(e(G))\}$ for all~$n$; explicit staircase between $n_s, n_{s+1}$ & Two-point along a subsequence $\iff n/n_s \to \infty$ and $(n_{s+1} - n)/s^2 \to \infty$; rounded / clipped Gaussian otherwise; width $O_p(\beta + b^{-d})$ in vanishing range (Thm.~\ref{thm:2}) \\
+\addlinespace[4pt]
+$G(n, p)$, $p \to 0$, $p \gg \frac{(\ln\ln n)^2}{\ln n}$ & Deterministic test $T(p_+)$ at upper edge-count quantile & All-sequence two-point; nat.-density-$1$ one-point for $\frac{1}{\ln\ln n}$ and $c(\ln n)^{-C}$ ($0 < C < 1$); fails at $p = 1/n$ where $h \in \{3, 4, 5\}$ all have $\liminf \Prob > 0$ (Thm.~\ref{thm:3}) \\
+\addlinespace[4pt]
+Dense $1 - p = n^{-\beta}$ ($\beta > 0$) and window $1 - p = c/n$ & $h/n \to 1/\lceil\beta^{-1/2}\rceil$ ($\beta \neq 1$, incl.\ $\beta = 1/s^2$); $0.8639845\dots$ at $\beta = 1$; $(1 + \alpha_c)/2$ for $1 - p = c/n$ & Exact pairing gap $0 \le \lfloor (n + \alpha(\overline{G}))/2\rfloor - h(G) = O_{\Prob}(1)$ across all fixed $c > 0$; explicit Karp--Sipser curve for $0 < c \le e$ (Thm.~\ref{thm:4}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Notation and the Constrained-Prefix Acceptance Test}
+\label{sec:notation}
+% ---------------------------------------------------------------------
+
+Write $N := \binom{n}{2}$, $L := \ln n$, $q := -\ln(1 - p)$, $b := e^q = 1/(1 - p)$, and $v := N p(1 - p)$ with $\sigma_M := \sqrt{v}$. Throughout Theorem~\ref{thm:1} and Theorem~\ref{thm:3}(a)--(b) (exempting the critical boundary Theorem~\ref{thm:3}(c)), assume
+\begin{equation}\label{eq:density-band}
+0 < p \le 1 - \varepsilon, \qquad \frac{\sqrt{q L}}{\ln L} \longrightarrow \infty
+\end{equation}
+for some fixed $\varepsilon \in (0, 1)$. For $p \to 0$, \eqref{eq:density-band} is equivalent to $p \gg (\ln\ln n)^2 / \ln n$; it also covers every fixed $p \in (0, 1)$.
+
+For fixed-edge-count graphs $G(n, M)$ we evaluate parameters at the test density $p_M := M/N$; for sparse binomial $G(n, p)$ ($p \to 0$) we test at the bracketed densities
+\[
+p_+ := \frac{\lceil N p + K\sqrt{N p(1 - p)}\rceil}{N}, \qquad p_- := \frac{\lfloor N p - K\sqrt{N p(1 - p)}\rfloor}{N}, \qquad K := p^{-1/4},
+\]
+using the same candidate set of integers $t$ satisfying $|n/t - \sqrt{L/q}| \le 4$ at the original density~$p$ (only the interior of this band will matter). For any candidate integer $t$ at test density~$p$, set
+\begin{gather*}
+s := \lfloor n/t\rfloor, \quad d := s + 1, \quad m := dt - n, \quad k := n - st, \quad u := ms, \quad w := kd = n - u, \\
+a := b^{-s^2}, \qquad r := b^{-s}, \qquad R := \frac{1}{r} = b^s, \qquad f := ar = b^{-sd}, \\
+g := \frac{ar^2}{b} = b^{-d^2}, \qquad \ell(z) := -\ln(1 - z).
+\end{gather*}
+Let $c_j := \Prob(G(j, p)\text{ is connected})$ and $\eta_j := -\ln c_j$, which are elementary finite quantities determined recursively by splitting off the component of vertex~$1$. Define the combinatorial counts and product log-moments
+\begin{align*}
+P_0 &:= \frac{n!}{w!\,(s!)^m\,m!}, & P_1 &:= \frac{w!}{(d!)^k\,k!}, \\
+A_0 &:= \ln P_0 - m\eta_s - \binom{m}{2}\ell(a), & B &:= \ln P_1 - k\eta_d - \binom{k}{2}\ell(g), \\
+F &:= A_0 + B - mk\ell(f), & D &:= \binom{m}{2}\frac{s^2 p a}{1 - a}.
+\end{align*}
+Define also the full expected edge surplus
+\[
+D_{\mathrm{full}} := \binom{m}{2}\frac{s^2 p a}{1 - a} + mk\frac{sd p f}{1 - f} + \binom{k}{2}\frac{d^2 p g}{1 - g},
+\]
+and the slice-corrected prefix and full log-moments
+\[
+A := A_0 - \frac{D^2}{2v}, \qquad \widehat{F} := F - \frac{D_{\mathrm{full}}^2}{2v}.
+\]
+(Note that $F - \widehat{F} = D_{\mathrm{full}}^2/(2v) = O(P)$ is at most a fixed power of $L$ whenever $ma = O(sL)$ and $ng = O(s^2 L)$, hence $o(J/L)$ wherever the full constraint binds; retaining $\widehat{F}$ in the acceptance test leaves all asymptotic arguments unchanged while keeping the test accurately centered at moderate finite orders such as $s = 16$.)
+
+Finally, set
+\begin{equation}\label{eq:JVC-def}
+J := nf, \qquad V := m w a^2 r(1 - r) = m w a f(1 - r), \qquad C(A, V) := \Bigl(\sqrt{V/2} - \sqrt{\max(A, 0)}\Bigr)_+^2.
+\end{equation}
+We accept a candidate integer $t$ precisely when
+\begin{equation}\label{eq:test}
+ma \le 3sL, \qquad A \ge -L, \qquad ng \le 3s^2 L, \qquad \Bigl[\, ng < s^2 L \quad\text{or}\quad \widehat{F} \ge C(A, V) - \frac{J}{L}\,\Bigr],
+\end{equation}
+and define $T = T(n, M)$ to be the greatest accepted integer (setting arbitrary values for the finitely many initial undefined cases).
+
+\begin{remark}[Conventions and variance normalization]\label{rem:conventions}
+Throughout the statements and proofs of Sections~\ref{sec:intro}--\ref{sec:thm3-proof}, $P$ denotes a possibly different fixed power of $L = \ln n$ at each occurrence. Under~\eqref{eq:density-band} we have $s \to \infty$, $s = O(L)$, $1/p \le P$, $R$ exceeds every fixed power $P$, $R = n^{o(1)}$, and $a, f, g = n^{-1 + o(1)}$. By Lemma~\ref{lem:d-over-L}, $d = o(L)$. Summing $\binom{j}{i}b^{-i(j - i)}$ for $1 \le i \le j/2$ gives $\eta_j \le P/R$ for $j \in \{s, d\}$; logit derivatives of $\ln c_j$ through order~$2$ are bounded by $P/R$ by subtracting unconditional edge-count moments. For the variance normalization in~\eqref{eq:JVC-def}, note that $V = mwa f(1 - r)$ agrees up to the negligible factor $(1 - r)$ with the leading variance scale $V_0 := mwa f$. At a simultaneous crossover where $ma \sim 2sL$ and $wg \sim 2s^2 L$, we have $f/g = b^{s+1} = bR$, so $J = nf \sim 2s^2 L b^{s+1}$ and $V \sim 4s^3 L^2 b^{s+1}$, yielding $V/(2J) = (w/n)ma(1 - r)/2 \sim sL$.
+\end{remark}
+
+For exact finite mixed-profile expectations under fixed edge count $M$, disjointness of internal and inter-block edge sets gives the exact generating-function identity
+\[
+\Exp_{G(n, M)}\bigl[Z^{\mathrm{eq}}\bigr] \;=\; \frac{P_0 P_1}{\binom{N}{M}}\,[x^M]\, C_s(x)^m C_d(x)^k \bigl((1 + x)^{s^2} - 1\bigr)^{\binom{m}{2}} \bigl((1 + x)^{sd} - 1\bigr)^{mk} \bigl((1 + x)^{d^2} - 1\bigr)^{\binom{k}{2}},
+\]
+where $C_j(x)$ enumerates connected labeled graphs on $j$ vertices by edges; with $i$ unused vertices, $(m, k)$ becomes $(m + i, k - i)$ with divisor $i!$ and factor $(1 + x)^{N - \binom{n - i}{2}}$. An annealed maximization alone misses the prefix constraint $C(A, V)$, which arises because for an $s$-family, $Y$ (the count of missing stars from small blocks to outside vertices) satisfies $Y \sim \Bin(mw, r)$ independently of small-block success in the product model, and $X := a(mwr - Y)$ has mean $V/(1 - f)$ under full success; in standard-deviation units the available prefix budget is $z^2/2 \le A_+$ and the residual cost is $(\sqrt{V} - z)^2/2$, minimized uniquely at $z = \min(\sqrt{V}, \sqrt{2A_+})$ with value $C(A, V)$.
+
+% ---------------------------------------------------------------------
+\subsection{Main Theorems}
+\label{sec:main-theorems}
+% ---------------------------------------------------------------------
+
+\begin{maintheorem}[All-order two-point concentration in $G(n, M)$, uniform margin lemma, and crossover shift]\label{thm:1}
+Assume~\eqref{eq:density-band}, i.e.\ $0 < p \le 1 - \varepsilon$ with $\sqrt{qL}/\ln L \to \infty$ (which includes every fixed $p \in (0, 1)$).
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item \emph{(All-order two-point concentration.)} For every sequence $M = pN + O(n)$, let $T = T(n, M)$ be the greatest integer accepted by~\eqref{eq:test} at density $p_M = M/N$. Then, asymptotically along \emph{all} integers $n \to \infty$ (with no exceptional subsequence),
+\[
+\Prob\Bigl(h\bigl(G(n, M)\bigr) \in \{T - 1,\, T\}\Bigr) \;\longrightarrow\; 1.
+\]
+\item \emph{(Uniform margin lemma.)} Uniformly over all admissible slices $M = pN + O(n)$ and candidate integers $t$ in the band:
+\begin{itemize}[nosep]
+\item If $t$ is rejected by~\eqref{eq:test}, or if $ng < s^2 L$ with $ma \le 3sL$ and $A \to -\infty$, then $\Prob_{G(n, M)}(h \ge t) = o(1)$.
+\item If $ma \le 3sL$, $ng \le (1 + o(1))s^2 L$, and $A \to +\infty$, then $\Prob_{G(n, M)}(h \ge t) = 1 - o(1)$.
+\item In the full-binding crossover $(1 - o(1))s^2 L \le ng \le 4s^2 L$ with $ma \le 4sL$, $m \ge 1$, and $w \sim n$, for every fixed $c > 0$,
+\begin{equation}\label{eq:uniform-margin}
+A \ge c\min\{msL,\, s^2 L\} \quad\text{and}\quad \widehat{F} - C(A, V) \ge c J \quad\Longrightarrow\quad \Prob_{G(n, M)}(h \ge t) = 1 - o(1).
+\end{equation}
+\end{itemize}
+\item \emph{(Exact crossover displacement.)} Whenever $ma \sim 2sL$, $ng \sim 2s^2 L$, and at a reference equitable lattice point~$t$ we have $|A| \le P$ with $\max(-A, 0) = o(s^3 L^2)$ (in particular, $|A| = O(s^2 L)$ suffices) and $|\widehat{F}| = O(J)$, then
+\[
+h\bigl(G(n, M)\bigr) \;=\; t - \bigl(1 + o_{\Prob}(1)\bigr)\frac{V}{2J} \;=\; t - \bigl(1 + o_{\Prob}(1)\bigr)sL.
+\]
+Moreover, for every fixed $p \in (0, 1)$ and every sufficiently large integer~$s$, such simultaneous crossings are attained at integer $n, t$ and $M = pN + O(n)$ with $|A| = O(s^2 L)$.
+\item \emph{(Fixed-$p$ natural-density-$1$ one-point concentration and integer staircase.)} For fixed $p \in (0, 1)$ and $M_0(n) := \lfloor pN\rfloor$, let $t_0(n) := \lfloor (n + m_*(n, M_0(n)))/d\rfloor$ denote the zero-score prefix center on each scale $[n_s, n_{s+1})$ (defined below). For every non-decreasing $\omega(n) \to \infty$ with $\omega(n) = o((\ln n)^2)$, there exists a set $\calG_M \subseteq \mathbb{N}$ of natural density~$1$ with exceptional fraction $O((\omega(X) + \ln\ln X)/(\ln X)^2)$ on $\{1, \dots, X\}$ along which $\Prob(h(G(n, M_0(n))) = t_0(n)) \to 1$. Furthermore, between consecutive pure thresholds $n_s$ and $n_{s+1}$ (defined below), for every $M = pN + O(n)$ and fixed $\varepsilon \in (0, 1)$, $T(n, M)$ lies $\Theta(n/\ln n)$ below $n/\sqrt{\log_b n}$ across a subinterval of logarithmic-measure fraction $1 - \varepsilon/2 + o(1)$ of the scale and $O(n\ln\ln n/(\ln n)^{3/2})$ above it near $n_{s+1}$; at $p = 1/2$ and $M = M_0(n)$, evaluating at $n = \lfloor n_{s+1}\rfloor$ shows that $2$ is the sharp asymptotic coefficient in the Bollob\'as--Catlin--Erd\H{o}s upper bound $n/\sqrt{\log_2 n - d_{\mathrm{BCE}}\log_2\log_2 n}$ ($d_{\mathrm{BCE}} > 2$).
+\end{enumerate}
+\end{maintheorem}
+
+To state Theorem~\ref{thm:2} for fixed $p \in (0, 1)$, fix $s_0 = s_0(p)$ sufficiently large; for each integer $s \ge s_0(p)$, let $B_s(n)$ denote the slice-corrected pure size-$s$ log-moment at density~$p$ (extending factorials via $\Gamma(\cdot + 1)$ to real $n \ge s^2$), and let $n_s = n_s(p)$ be its unique large real zero in $[s^2, \infty)$. For each sufficiently large~$n$, let $s \ge s_0(p)$ be the scale index satisfying $n_s \le n < n_{s+1}$ (with $d = s + 1$), let $m_*$ denote the \emph{positive descending root} of $A(n, \cdot) = 0$ at density~$p$, set $w_* := n - sm_*$, and define
+\[
+S := \sqrt{\frac{2p}{1 - p}}, \qquad \beta := \frac{s m_*}{n} \in (0, 1], \qquad \kappa := \frac{\ln\bigl(n/\max(1, w_*)\bigr)}{L} \in [0, 1], \qquad x := \frac{n - n_s}{s^2}.
+\]
+Let $\tilde{t}(M)$ denote the largest real $t$ in the scale with $A \ge 0$ and $\widehat{F} \ge C(A, V)$, and let $\Phi$ denote the standard normal cumulative distribution function.
+
+\begin{maintheorem}[All-order binomial law, exact dichotomy, and crossover slopes in $G(n, p)$]\label{thm:2}
+Fix $p \in (0, 1)$ and let $G \sim G(n, p)$ with $\xi := (e(G) - pN)/\sigma_M$.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item \emph{(Conditional two-point law.)} Along all integers $n \to \infty$ (with no exceptional set),
+\[
+\Prob\Bigl(h\bigl(G(n, p)\bigr) \in \bigl\{T(e(G)) - 1,\, T(e(G))\bigr\}\Bigr) \;\longrightarrow\; 1.
+\]
+\item \emph{(Away from a jump.)} If $x \to \infty$ and $\beta s^2 L \to \infty$, then uniformly in integers $j \in \mathbb{Z}$,
+\[
+\Prob\bigl(h(G(n, p)) \ge j\bigr) \;=\; \Phi\!\left(\frac{\tilde{t} - j}{\theta}\right) + o(1), \qquad \theta := \frac{\beta S}{1 + \kappa}, \qquad \tilde{t} := \tilde{t}\bigl(\lfloor pN\rfloor\bigr),
+\]
+including subsequences along which $\theta \to 0$. In particular, $h$ has the law of the zero-score floor $\lfloor \tilde{t} + \theta Z\rfloor$ ($Z \sim \mathcal{N}(0, 1)$) up to $o(1)$ in Kolmogorov distance (coupling $h$ to the zero-score threshold $\tilde{t}$ rather than asserting equality with the $-L$-tolerant acceptance threshold $T(e(G))$).
+\item \emph{(At a jump.)} If $x = (n - n_s)/s^2$ stays bounded (of either sign, with $s$ denoting the nearby scale index), put $\phi := n/s - \lfloor n/s\rfloor \in [0, 1)$. Then for each fixed integer $r \ge 0$,
+\[
+\Prob\bigl(h(G(n, p)) \ge \lfloor n/s\rfloor - r\bigr) \;=\; \Phi\!\left(\frac{\phi + r - x/2}{S/2}\right) + o(1), \qquad \Prob\bigl(h(G(n, p)) > \lfloor n/s\rfloor\bigr) \;\longrightarrow\; 0.
+\]
+Equivalently, $h$ has the law of the clipped rounded Gaussian $\min(\lfloor n/s\rfloor,\, \lfloor n/s - x/2 + (S/2)Z\rfloor)$ up to $o(1)$.
+\item \emph{(Exact concentration dichotomy.)} Along any increasing sequence $n \to \infty$, there exist integers $a_n$ with $\Prob(h(G(n, p)) \in \{a_n, a_n + 1\}) \to 1$ \emph{if and only if}
+\begin{equation}\label{eq:iff-cond}
+\frac{n}{n_s} \;\longrightarrow\; \infty \qquad\text{and}\qquad \frac{n_{s+1} - n}{s^2} \;\longrightarrow\; \infty.
+\end{equation}
+\item \emph{(Crossover slopes and vanishing width.)} Under~\eqref{eq:iff-cond}, across any window $|\xi| \le K$ satisfying both $K(\beta + b^{-d}) = o(1)$ and $Ks^2 = o(n_d - n)$, the real threshold $\tilde{t}(M)$ remains in scale~$s$ and moves by at most $O_p(\beta + b^{-d})$ per standard deviation of $e(G)$ (where the implied constant depends only on~$p$), so its total variation over $|\xi| \le K$ is $o(1)$ and $T(M)$ takes at most two consecutive integer values on $|\xi| \le K$. Specifically, up to $1 + o(1)$ factors, the local slope $d\tilde{t}/d\xi$ is:
+\begin{center}
+\begin{tabular}{@{} l l @{}}
+\toprule
+\textbf{Binding constraint} & \textbf{Slope $d\tilde{t}/d\xi$} \\
+\midrule
+Prefix ($A = 0$) & $\beta S / (1 + \kappa)$ \\
+Full, inactive ($A \ge V/2$, $C = 0$) & $S / (2 b^{s+1})$ \\
+Full, active ($0 < A < V/2$, $C > 0$) & $S\,(ng/2 + \lambda \beta s^2 L)/(J + \lambda s^2 L)$, \quad $\lambda := \sqrt{V/(2A)} - 1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Each slope tends to~$0$ under~\eqref{eq:iff-cond}; on the active branch (with coefficients frozen) the weighted-average formula is strictly decreasing in~$\lambda$ and lies between $\beta S$ and $S ng/(2J) \sim S/(2b^{s+1})$.
+\end{enumerate}
+\end{maintheorem}
+
+\begin{corollary}[Interval cardinality and density of non-concentration windows]\label{cor:thm2}
+In Theorem~\ref{thm:2}(b) with $\theta$ bounded below, any set of $k$ consecutive integers (diameter $k - 1$) carrying probability at least $1 - \varepsilon$ has cardinality $k \ge 2\theta\,\Phi^{-1}(1 - \varepsilon/2) - o(1)$, and any two consecutive integers carry probability at most $2\Phi(1/\theta) - 1 + o(1) < 1$. Moreover, for any $\omega(n) \to \infty$ with $\ln \omega(n) = o(\sqrt{\ln n})$, the exceptional union $\bigcup_{s \ge s_0(p)}[n_s - \omega(n_s)s^2,\, \omega(n_s)n_s]$ has logarithmic density~$0$ and upper natural density~$1$ (confirming that $h(G(n, p))$ retains one-point concentration on a set of logarithmic density~$1$ and upper natural density~$1$, while every two-point concentration set has lower natural density~$0$).
+\end{corollary}
+
+\begin{maintheorem}[Sparse concentration and critical boundary counterexample]\label{thm:3}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item \emph{(All-sequence two-point concentration for $p \to 0$.)} Whenever $p = p(n) \to 0$ obeys $\sqrt{qL}/\ln L \to \infty$ (equivalently $p \gg (\ln\ln n)^2/\ln n$), along all $n \to \infty$,
+\[
+\Prob\Bigl(h\bigl(G(n, p)\bigr) \in \bigl\{T(p_+) - 1,\, T(p_+)\bigr\}\Bigr) \;\longrightarrow\; 1,
+\]
+where $T(p_+)$ is determined by~\eqref{eq:test} at density $p_+ = \lceil Np + p^{-1/4}\sqrt{Np(1 - p)}\rceil/N$.
+\item \emph{(Natural-density-$1$ one-point concentration.)} For $p = 1/\ln\ln n$ or $p = c(\ln n)^{-C}$ with fixed $c > 0$ and $0 < C < 1$, there exists a set of natural density~$1$ on which $h(G(n, p))$ is concentrated on a single deterministic integer. The same holds for $G(n, M)$ whenever $M = pN + o(n)$.
+\item \emph{(Critical boundary failure at $p = 1/n$.)} Unrestricted two-point concentration fails for general $p(n) \to 0$: at $p = 1/n$, each of the three events $\{h(G(n, 1/n)) = 3\}$, $\{h(G(n, 1/n)) = 4\}$, and $\{h(G(n, 1/n)) = 5\}$ has strictly positive $\liminf$ probability as $n \to \infty$. Consequently, no two integers suffice.
+\end{enumerate}
+\end{maintheorem}
+
+\begin{remark}[Sharpness of $M = pN + o(n)$ and supercritical sparse regime]\label{rem:sparse}
+In the smooth sparse prefix regime of Theorem~\ref{thm:3}(b), shifting $M$ by $y = O(n)$ moves the prefix root by $(2 + o(1))\beta y / (n(1 + \kappa))$ steps, which is non-vanishing when $y = \Theta(n)$ and $\beta = \Theta(1)$ (whereas $M = pN + o(n)$ makes the shift $o(1)$ and in $G(n, p)$ the standard deviation is $\Theta(\sqrt{p}\,n) = o(n)$). Thus no common deterministic one-point center can hold simultaneously across all $M = pN + O(n)$. Extending Theorem~\ref{thm:3}(a) to $p = c/\ln n$ and further into the supercritical sparse range remains open.
+\end{remark}
+
+\begin{maintheorem}[Dense power-law regimes and the continuous Karp--Sipser window]\label{thm:4}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item \emph{(Power-law staircase, $\beta \neq 1$.)} Let $1 - p = n^{-\beta}$ for fixed $\beta > 0$ with $\beta \neq 1$, and put $s := \lceil \beta^{-1/2}\rceil$. Including all equality cases $\beta = 1/s^2$ ($s \ge 2$),
+\[
+\frac{h\bigl(G(n, p)\bigr)}{n} \;\xrightarrow{\;\Prob\;}\; \frac{1}{s}.
+\]
+\item \emph{(Critical dense point $\beta = 1$.)} When $1 - p = 1/n$ ($\beta = 1$), the ceiling formula $1/\lceil \beta^{-1/2}\rceil = 1$ fails; instead,
+\[
+\frac{h\bigl(G(n, p)\bigr)}{n} \;\xrightarrow{\;\Prob\;}\; \frac{1 + \gamma + \gamma^2/2}{2} \;=\; 0.863984523169\dots,
+\]
+where $\gamma = 0.56714329\dots$ is the unique positive solution to $\gamma e^\gamma = 1$.
+\item \emph{(Continuous transition window $1 - p = c/n$.)} For every fixed $c > 0$, let $H := \overline{G} \sim G(n, c/n)$ be the complement of $G \sim G(n, 1 - c/n)$, and let $\alpha(H)$ denote its independence number. Then
+\begin{equation}\label{eq:pairing-gap}
+0 \;\le\; \left\lfloor \frac{n + \alpha(H)}{2}\right\rfloor - h(G) \;=\; O_{\Prob}(1),
+\end{equation}
+with bounded expectation. Consequently, $h(G(n, 1 - c/n))/n \xrightarrow{\Prob} (1 + \alpha_c)/2$, where $\alpha_c$ is the limiting independence ratio of $G(n, c/n)$~\cite{BayatiGamarnikTetali2013}. As a function of $c \in (0, \infty)$, $(1 + \alpha_c)/2$ is continuous and strictly decreasing from $1$ ($c \to 0^+$) to $1/2$ ($c \to \infty$), joining the value~$1$ for $\beta > 1$ to $1/2$ for $1/4 \le \beta < 1$. For every $0 < c \le e$, it is given explicitly by
+\[
+\frac{1 + \alpha_c}{2} \;=\; \frac{1 + \gamma_c + c\gamma_c^2/2}{2},
+\]
+where $\gamma_c \in (0, 1)$ is the unique positive solution to $\gamma_c e^{c\gamma_c} = 1$.
+\end{enumerate}
+\end{maintheorem}
+
+% =====================================================================
+\section{Probability Tools, Negative Association, and Prefix Concentration}
+\label{sec:prob-tools}
+% =====================================================================
+
+We first establish the self-contained probabilistic tools used throughout Sections~\ref{sec:exclusion}--\ref{sec:thm1-proof}, working under~\eqref{eq:density-band}.
+
+\begin{lemma}[Scale bound $d = o(L)$]\label{lem:d-over-L}
+Under~\eqref{eq:density-band}, every candidate integer $t$ with $|n/t - \sqrt{L/q}| \le 4$ satisfies $s \sim \sqrt{L/q}$ and $d = s + 1 = o(L)$.
+\end{lemma}
+\begin{proof}
+Because $qL \to \infty$ (indeed $\sqrt{qL}/\ln L \to \infty$), we have $d/L = \Theta((qL)^{-1/2}) = o(1)$.
+\end{proof}
+
+\subsection{Edge-Count Tilts and Local Bound Without Pivotal Estimates}
+\label{sec:local-bound}
+
+Recall $v = Np(1 - p)$. Under a logit change~$h$ (multiplying each edge odds by $e^h$), transferring back on the slice $M = Np$ incurs a factor $\exp(vh^2/2 + O(N|h|^3))$ divided by $\Prob_p(e(G) = M) \sim (2\pi v)^{-1/2}$ when bounding a product probability, obtained by expanding $N\ln(1 - p + pe^h) - Mh$. For $|h| \le P/n$ and $ma \le 4sL$, differentiation gives that the single prefix success log-probability changes by $hD + o(1)$, since its second derivative is at most $nP$ and the connectivity derivative is at most $nP/R$, while $D \le nP$.
+
+\begin{lemma}[Local edge-count bound without pivotal estimates]\label{lem:local}
+Under any logit tilt $|h| \le P/n$, conditioned on the success of one or two small-block families with $ma \le 4sL$ (or full families with $ma \le 4sL$ and $ng \le 4s^2 L$), the maximum point mass of $e(G)$ is at most $(1 + o(1))/\sqrt{2\pi v}$. Moreover, for a single prefix at tilt $h = -D/v$, the conditional slice probability at $M$ equals $(1 + o(1))/\sqrt{2\pi v}$, so the fixed-count expected number of successful prefixes is $\exp(A + o(1))$.
+\end{lemma}
+
+\begin{proof}
+Expose all intra-block slots together with a deterministic subset of at most $3L^{-1/3}N$ additional slots that hits every inter-block rectangle in at least $L^{-1/3}$ of its slots (counting already exposed slots). Such a deterministic subset exists by independent sampling at rate $2L^{-1/3}$ and Chernoff's bound: for any rectangle falling short, add the entire rectangle, whose expected total added size is $O(N e^{-c L^{2/3}})$, and apply Markov's inequality. Now reveal all remaining slots of every inter-block rectangle not yet hit by a present edge. Because $ps^2 \asymp L$, each family's failed first-stage rectangle tests are independent with individual failure probabilities at most $e^{-c L^{2/3}}$. By binomial tail bounds, the probability that more than $N/L$ extra slots are revealed is $o(n^{-10})$; since the failure event is decreasing in the edge indicators, Harris's inequality (proved inductively by conditioning on the last independent bit) preserves this tail bound conditionally on success. Because the revealed transcript completely decides success, all remaining $(1 - o(1))N$ unrevealed slots remain mutually independent Bernoulli random variables. Stirling's formula applied to their binomial maximum point mass yields the upper bound $(1 + o(1))/\sqrt{2\pi v}$.
+
+For a single prefix at $h = -D/v$, the derivative bounds and independence of rectangles give conditional mean $M + o(\sqrt{v})$ and conditional variance $v(1 + o(1))$. Since the transcript-conditional variance averages $(1 + o(1))v$, total variance shows that the transcript-conditional mean differs from $M$ by $o_{\Prob}(\sqrt{v})$. Applying Stirling's formula on typical transcripts yields the asymptotic equality $\Prob_{-D/v}(e(G) = M \mid \text{success}) = (1 + o(1))/\sqrt{2\pi v}$, and transferring back via $\exp(vh^2/2) = \exp(D^2/(2v))$ gives $\Exp_{G(n, M)}[Z_{\mathrm{pref}}] = \exp(A + o(1))$.
+\end{proof}
+
+\subsection{Negative Association, Overlap Control, and Connectivity Decoupling}
+\label{sec:na-overlap}
+
+\begin{lemma}[Pair log-ratio bound via block-conditioned negative association]\label{lem:na}
+In product measure, consider two families of disjoint-within-family rectangles required to be nonempty, with empty probabilities $e_i$ (first family) and $e_j$ (second family). Identical rectangles save exactly $\ell(e_i)$ in the log-ratio to independent success. For the remaining rectangles, the log-ratio is bounded above by the sum over all overlapping opposite pairs $(i, j)$ of
+\begin{equation}\label{eq:na-bound}
+\frac{e_i e_j (b^h - 1)}{(1 - e_i)(1 - e_j)},
+\end{equation}
+where $h$ is the number of common slots (using the tilted~$b$). The identical bound holds with independent private Bernoulli slots and with independent star indicators as slots.
+\end{lemma}
+
+\begin{proof}
+Conditioning a single rectangle to be nonempty yields a negatively associated measure: for increasing functions $f, g$ on disjoint coordinates, subtracting their values at the all-zero configuration makes their product vanish at zero, so the conditional expectation of $fg$ is the unconditional product divided by $1 - e_i$, compared to division by $(1 - e_i)^2$ for the product of separate conditional means. Independent products preserve negative association by iterated conditioning (Joag-Dev--Proschan Property~P7; formalized unconditionally in \texttt{BlockNegativeAssociation.lean}). Hence the conditional probability of the second family's success is at most the product of its conditional marginals. Each empty probability $e_j$ is multiplied by $\prod_{i} \bigl(1 - e_i(b^{h_{ij}} - 1)/(1 - e_i)\bigr)$, and applying $\ln((1 - e_j \prod(1 - \delta_i))/(1 - e_j)) \le \frac{e_j}{1 - e_j}\sum_i \delta_i$ yields~\eqref{eq:na-bound}.
+\end{proof}
+
+Let $H$ count intersection cells of size at least~$2$ other than exactly matched blocks. When some exact matches are prescribed, the remaining placements are uniform on the remaining $l$ vertices before excluding further matches; in upper bounds we drop that exclusion \emph{after} bounding the integrand on each exact stratum.
+
+\begin{lemma}[Multiple-cell MGF, connectivity decoupling, and pure-family geometry]\label{lem:H-conn-geom}
+Under~\eqref{eq:density-band}:
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+\item For every residual vertex count~$l$,
+\begin{equation}\label{eq:H-mgf}
+\Exp\bigl[\exp\bigl((P/R)H\bigr)\bigr] \;=\; 1 + o(1),
+\end{equation}
+and the same holds for any fixed multiple of the coefficient $P/R$.
+\item Keeping all matched blocks once and discarding connectivity on both participants in every other multiple cell leaves disjoint internal edge sets, costing at most $2H\max\eta_j$ beyond matched savings. Letting $h_i \le d$ count the slots of rectangle~$i$ inside retained internal sets, the extra connectivity-decoupling log cost is at most
+\begin{equation}\label{eq:conn-cost}
+\frac{1}{2}\sum_i e_i b^{h_i}\bigl(\exp(2 h_i \max \eta_j) - 1\bigr),
+\end{equation}
+whose exponential has every fixed moment equal to $1 + o(1)$ (for $ua, ng \le P$ whenever those types occur).
+\item \emph{(Pure-family geometry.)} For an equal-size-$s$ family with $ma \le P$, apart from identical rectangles, all pairs with $h \ge 2$ in~\eqref{eq:na-bound} contribute at most $o(1) + (P/R)H$. The identical bound holds with $d$ in place of $s$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Every collection of $j$ unmatched multiple cells supplies $j$ vertex-disjoint pairs, with at most $(ld)^j/j!$ choices in the first family and probability at most $(2d/l)^j$ in the second for $j \le l/4$ by sequential exposure. For $j > l/4$ apply the bound at $\lfloor l/4\rfloor$ together with $H \le l/2$, or use the deterministic bound when $l \le 100d^2$.
+
+(2) Each retained opposite block intersects each endpoint block in at most one vertex, so $h_i \le d$. Exposing edges outside the retained internal sets first, only rectangles still empty involve the retained sets; dropping connectivity on the at most $\sum h_i$ touched sets for empty tests costs at most $\exp((\max\eta_j)\sum h_i)$. Separating via Harris's inequality and Cauchy--Schwarz between the two families yields~\eqref{eq:conn-cost} (formalized in \texttt{DecouplingAndPivotal.lean}). For $h_i \le s/2$, summing $h_i$ by endpoint type gives at most $O(ud)$ for rectangles meeting small blocks and $O(nd)$ for large-large rectangles, which sums to $o(1)$. For $h_i > s/2$, each exceptional rectangle contributes at most $P e_i b^{h_i}/R \le n^{-1 + o(1)}$, so $\le n^{1/2}$ such rectangles cost $o(1)$. If $> n^{1/2}$ such rectangles occur, then $l \ge n^{1/2}/P$ (matched blocks cannot participate) and greedy selection yields at least $n^{1/2}/P$ vertex-disjoint pairs of endpoint blocks (since a block meets at most $d^2$ others through opposite blocks), each sharing at least $s/2$ distinct common opposite blocks. Selecting $j = \lfloor n^{1/4}\rfloor$ pairs and exposing sequentially gives probability at most $(2^d (2d^2/l)^{\lfloor s/2\rfloor})^j$ for specified pairs; since there are at most $O(nd)$ touched rectangles in total, a union bound over $2n^{2j}$ choices shows that the rare-event estimate controls every fixed exponential moment of~\eqref{eq:conn-cost} to $1 + o(1)$.
+
+(3) In any $2 \times 2$ intersection array, $h = c_{11}c_{22} + c_{12}c_{21}$. All-unit squares number at most $nd^2$ by tracing three corners. If a multiple cell participates, it has at most $md^2$ opposite choices with a positive opposite entry. The maximum non-identical overlap is $h \le s^2 - s$ (if a row maximum is $s$, the opposite diagonal entry is at most $s - 1$; otherwise $h \le s\max(c_{11}, c_{12})$ by the other row sum; formalized in \texttt{NonEquitableDeficit.lean}). Combining with $ma \le P$ yields $o(1) + (P/R)H$.
+\end{proof}
+
+\subsection{Prefix Concentration}
+\label{sec:prefix-conc}
+
+\begin{proposition}[Prefix concentration in $G(n, M)$]\label{prop:prefix-exist}
+If $ma \le 3sL + o(1)$ and $A \to +\infty$, then the number of successful $m$-prefixes in $G(n, M)$ has relative variance $o(1)$, and in particular a successful prefix exists whp.
+\end{proposition}
+
+\begin{proof}
+Prescribe $j = xm$ common blocks between two prefixes ($x \in [0, 1]$). By log-convexity of $\Gamma$ (interpolating between $n!$ and $w!$) and entropy bounds on binomial coefficients (endpoints exact), the combinatorial proportion satisfies
+\begin{equation}\label{eq:prefix-prop}
+\binom{m}{j}\frac{P_0(n - js, m - j)}{P_0(n, m)} \;\le\; \exp\bigl(-x\ln P_0 + O(L\min(j, m - j))\bigr).
+\end{equation}
+Set $\lambda := \binom{m}{2}\ell(a)$. The matched product savings contribute at most $x^2 \lambda + xm\eta_s$, leaving $-xA - x(1 - x)\lambda - xD^2/(2v) + O(L\min(j, m - j))$. Tilt the pair by $-(2 - x^2)D/v$ and apply the local upper bound of Lemma~\ref{lem:local}. Relative to two single slice probabilities (including the tilt of matched savings), the net edge-count tilt cost is $(1 - (2 - x^2)^2/2)D^2/v + o(1)$, because $\binom{j}{2} - x^2\binom{m}{2} = O(m)$.
+
+For $x \ge 1/2$, counting slots outside matched rectangles gives $O((1 - x)u^2)$ inter-block pairs with an unmatched endpoint, so the remaining $h = 1$ gain is at most $P(1 - x)$, while the net $D^2/v$ polynomial coefficient is $1 - (2 - x^2)^2/2 + (1 - x)^2 - x/2 = -\frac{1}{2}x(1 - x)(5 - x - x^2) \le -\frac{3}{2}x(1 - x)$ (formalized in \texttt{RemCrossoverAndDense.lean}), vanishing at $x = 1$ and $x = 0$, with $D^2/v \le Pm/n$. For $x \le 1/2$, let $I$ be the intersection size of the two used vertex sets. Conditioned on the $j$ matches, $\Exp[I] = js + (u - js)^2/(n - js) = u^2/n + O(js)$. The $h = 1$ gain is at most $\frac{1}{2}(b - 1)a^2 I^2 + o(1)$, which using $a^2(js)^2 \le P a j = n^{-1 + o(1)}j$ is bounded by
+\[
+\frac{D^2}{v} + n^{-1 + o(1)}j + o(1) + n^{-1 + o(1)}|I - \Exp I|.
+\]
+By McDiarmid's inequality on a random permutation (a swap changes $I$ by at most~$2$), $|I - \Exp I|$ has tail $2e^{-ct^2/n}$, so the last term has all fixed exponential moments $1 + o(1)$. The leading $D^2/v$ cancels the tilt constant at $x = 0$, leaving $O(Pj/n)$ from the tilt polynomial. Applying H\"older's inequality with~\eqref{eq:H-mgf} and~\eqref{eq:conn-cost} controls all $h \ge 2$ and connectivity errors. Finally, factorial bounds ($\ln(n)_u \ge u(L - 1)$) give $A + \lambda \ge (1 - o(1))msL$, so $xA + x(1 - x)\lambda \ge x(1 - x)(A + \lambda)$. Interior terms sum geometrically to $o(1)$, the diagonal contributes $e^{-A + o(1)} = o(1)$, and $j = 0$ contributes at most $1 + o(1)$.
+\end{proof}
+
+% =====================================================================
+\section{Exclusion Across All Size Profiles}
+\label{sec:exclusion}
+% =====================================================================
+
+We prove that rejection by~\eqref{eq:test} (or $A \to -\infty$ when $ng < s^2 L$) implies $\Prob_{G(n, M)}(h \ge t) = o(1)$. Any $K_t$-model with block-size counts $(k_i)_{i \ge 1}$ and unused vertex count $\#\mathrm{unused}$ obeys the exact non-equitable deficit identities (formalized in \texttt{NonEquitableDeficit.lean})
+\begin{equation}\label{eq:deficit}
+k_s + D_- = m + D_+, \qquad D_- := \sum_{i < s}(d - i)k_i, \qquad D_+ := \#\mathrm{unused} + \sum_{i > d}(i - d)k_i, \qquad k_d \ge k - 2D_+.
+\end{equation}
+For fixed $(D_-, D_+)$, the number of size profiles is at most $\exp(O(1 + D_- + D_+))$ by integer compositions. Every first moment on the slice $e(G) = M$ is at most $O(n)$ times its product counterpart at~$p$ (or uses the tilt of Section~\ref{sec:local-bound}).
+
+\begin{proposition}[All-profile exclusion]\label{prop:exclusion}
+Under~\eqref{eq:density-band} and $M = pN + O(n)$:
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+\item If $ma > 3sL$, or $A < -L$ (or $ma \le 3sL$ and $A \to -\infty$), then $\Prob_{G(n, M)}(h \ge t) = o(1)$.
+\item If $ng > 3s^2 L$, then $\Prob_{G(n, M)}(h \ge t) = o(1)$.
+\item If $ma \le 3sL$, $-L \le A$, $s^2 L \le ng \le 3s^2 L$, and $\widehat{F} < C(A, V) - J/L$, then $\Prob_{G(n, M)}(h \ge t) = o(1)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Restrict attention to blocks of size at most~$s$. If $ma > 3sL$, the baseline product log-moment is at most $-cmsL$ (since $P_0 \le n^{ms}$) using no tilt. If $ma \le 3sL$ and $A \to -\infty$ (in particular $A < -L$), then $ma \ge (2 - o(1))sL$ by factorial bounds; apply the tilt $h = -D/v$ of Lemma~\ref{lem:local}, so the baseline contributes $e^{A + o(1)}$. At either product density write $z := m + D_+$, $l := k_s = z - D_-$, and let $a' = a(1 + O(P/n))$ be the tilted empty probability. If $l \ge z/2$, the extra negative log-adjacency cost beyond $m$ small blocks is at least
+\[
+D_+(m - 1)\ell(a') - D_- z\ell(a') + \frac{l D_- a' R}{2s},
+\]
+by inserting $z$ in the quadratic and charging blocks of size $< s$ against the $l$ blocks of size~$s$. The entropy gain is at most $D_+ sL + O(D_- sL)$ (each added $s$-block gives at most $n^s$ choices, removal saves at most $s!m$ per block, and there are at most $D_-$ smaller blocks), while connectivity savings are at most $D_- \eta_s$. If $l < z/2$, at least $D_-/s$ blocks of size $< s$ pay at least $c(D_-/s)^2 a' R^2 / b$, dominating both the entire baseline adjacency cost and $zsL$. Hence every nonzero deficit $(D_+, D_-) \neq (0, 0)$ pays at least $csL(D_+ + D_-)$ beyond baseline, absorbing the $O(n)$ slice prefactor and summing to $o(1)$.
+
+(2)--(3) Now assume $ma \le 3sL$ and $ng \ge s^2 L$. Then $u/n = O(1/R^2)$ and $k \sim n/d$. For $D_+ \ge k/3$, the small-family argument above yields cost $\gg nL$ against total entropy $\le nL$ (since either $k_s \ge k/6$ or there are $\ge k/(6s)$ blocks of size $< s$). For $D_+ < k/3$, compare full profiles to the baseline and put $H_* := kf$. We claim the full log-moment is at most
+\begin{equation}\label{eq:non-eq-full}
+F - c H_*\bigl(D_+ + R D_- / s\bigr).
+\end{equation}
+Indeed, the $(s, d)$ and $(<s, d)$ cross-adjacency terms cost at least $(m + D_+ - D_-)k_d\ell(f) + (D_-/s)(k/3)fR$ against $mk\ell(f)$, with loss at most $2m D_+\ell(f)$ from reducing $k_d$; same-size savings are at most $D_- m\ell(a) + 2D_+ k\ell(g)$; entropy and connectivity changes are $O((D_- + D_+)dL)$, all absorbed since $H_* \gg sL$ and $g/f = 1/(bR)$. If $ng > 3s^2 L$, then $F \le -cnL$ and we are done.
+
+In the remaining range $s^2 L \le ng \le 3s^2 L$, we have $J \asymp s^2 L R$, $V \le 3sLJ$, $H_* \asymp J/s$, and $F - \widehat{F} = O(P) = o(J/L)$. By~\eqref{eq:non-eq-full}, any profile with $D_- > 0$ or $D_+ > L^{10}$ contributes $o(1)$ (as $s = O(L)$). If $A \ge V/2$, then $C(A, V) = 0$ and direct Markov on $\exp(\widehat{F} + O(P))$ suffices. Otherwise $-L \le A < V/2$, which forces $ma \sim 2sL$ (since $V/m = n^{-1 + o(1)}$ and $A_0 - A = o(1)$ here), hence $V \asymp sLJ$. For each remaining $i = D_+ \in [0, L^{10}]$, the prefix of $m + i$ small blocks has product log-moment at most $A + o(1)$ by factorial ratios, with $w' := n - (m + i)s$ outside vertices. Set $X' := a((m + i)w' r - Y')$, where $Y'$ counts missing stars from the $m + i$ small blocks to the $w'$ outside vertices. For $|z| \le 3$, Taylor expansion gives
+\begin{equation}\label{eq:X-mgf}
+\ln\Exp\bigl[e^{zX'}\bigr] = \frac{z^2}{2}V + o(1), \qquad \ln\Exp\bigl[e^{zX'} \mid \text{full success}\bigr] = \Bigl(z + \frac{z^2}{2}\Bigr)V + o(1),
+\end{equation}
+because each outside block of size~$j$ conditions an independent $\Bin(j, r)$ to be $< j$ for every small block (shifting its mean by $-j(1 - r)r^j/(1 - r^j)$ and variance by $O(j^2 r^j)$), only $P$ exceptional outside vertices differ from size-$d$ blocks per row, unused vertices remain independent, and Taylor remainders are $O(n^2 P a^3 + n^2 P a^2 f) = o(1)$.
+
+By Chernoff's bound applied to the prefix first moment (including the $O(n)$ slice prefactor), except with probability $o(1)$, no successful prefix satisfies $X' > \sqrt{2A_+ V} + \sqrt{V} L^7$. On the complementary event $X' \le \sqrt{2A_+ V} + \sqrt{V} L^7$, applying~\eqref{eq:X-mgf} with the negative optimizing tilt $z = \sqrt{2A_+/V} - 1 \in [-1, 0]$ yields a full log-moment bounded by
+\[
+F - C(A, V) + O\bigl(\sqrt{V}L^7\bigr) + o(1) \;=\; \widehat{F} - C(A, V) + o(J/L).
+\]
+Since the profile-count logarithm $O(L^{10})$ and slice prefactor $O(L)$ are also $o(J/L)$, Markov's inequality proves $\Prob_{G(n, M)}(h \ge t) = o(1)$.
+\end{proof}
+
+% =====================================================================
+\section{Biased Prefix Extension}
+\label{sec:extension}
+% =====================================================================
+
+We now prove a product-measure extension estimate for a fixed small-block prefix that also operates under a tilted star law. Conditioned on the small blocks, the outside graph on $U$ ($|U| = w$) has independent edges of density~$p$, and the indicators of missing stars from each small block to each vertex of $U$ are mutually independent Bernoulli random variables of parameter
+\[
+r_z := \frac{r e^{-za}}{1 - r + r e^{-za}}, \qquad 0 \le z \le 1,
+\]
+independent of $G[U]$. Assume $ma \le 4sL$ and $ng \le 4s^2 L$. Define
+\[
+E_z := B - mk\ell(r_z^d) = B - mk\ell(f) + zV + o(1), \qquad V_z := mw r_z^{2d - 1}(1 - r_z) = V + o(1),
+\]
+where the expansions follow by differentiation and $n^2 P a^3 = o(1)$.
+
+\begin{proposition}[Prefix extension under unbiased or tilted star laws]\label{prop:extension}
+Under the product outside law with parameter $r_z$ ($0 \le z \le 1$), a fixed prefix extends to a full equitable $K_t$-model whp whenever either:
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+\item $ng \le (1 + o(1))s^2 L$ and $z = 0$, or
+\item $w \sim n$ and
+\begin{equation}\label{eq:ext-cond}
+E_z - \frac{V}{2} \;\gg\; L\sqrt{V} + L^{20}.
+\end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+If $k \le R^{1/2}$, any fixed partition of $U$ into $k$ sets of size~$d$ works by a union bound ($k\eta_d + mkf + k^2 g = o(1)$). Otherwise $\ln w \gg \ln L$. In case~(i), monotonicity of $w/\ln w$ gives $wg/(2d^2) \le (\frac{1}{2} + o(1))\ln w$, while $mf \le P/R$ and $V/w = n^{-1 + o(1)}$, so $E_0 - V/2 \ge cw\ln w$, which exceeds every fixed power~$P$.
+
+For the second moment (avoiding conditioning on all row totals), weight each successful outside partition by the common factor
+\[
+\exp\bigl\{-\theta e(U) + \rho Y\bigr\}, \qquad \theta := \frac{g}{1 - p}, \qquad \rho := r_z^{d - 1},
+\]
+restricted to $|\rho(Y - mwr_z)| \le L\sqrt{V_z}$ (omitted if $V_z = 0$). Under one weighted success, the star logit shifts by $\rho$ and each $d$-tuple is conditioned not all missing; as in~\eqref{eq:X-mgf}, the scaled mean shift is $V_z - V_z + o(1)$ with mean error $O(PaV_z) = o(\sqrt{V_z})$ and variance $(1 + o(1))V_z$, so the restriction loses $o(1)$ relatively.
+
+Now prescribe $j = yk$ common outside blocks between two weighted partitions. For the internal outside edges, the log-ratio contributes at most
+\begin{equation}\label{eq:W-edge-tilt}
+W - (2 - y^2)W + (1 - y)^2 W + o(1) \;=\; -2y(1 - y)W + o(1) \;\le\; o(1), \qquad W := \binom{w}{2}\frac{p}{1 - p}g^2 \le P,
+\end{equation}
+beyond matched savings $y^2\binom{k}{2}\ell(g) + j\eta_d$ and the errors~\eqref{eq:H-mgf}--\eqref{eq:conn-cost}: the log-normalizer at $-2\theta$ minus twice that at $-\theta$ is $W + o(1)$; the success derivative times $\theta$ is $W + o(1)$ per partition and $y^2 W + o(1)$ on shared rectangles (Taylor error $O(nP\theta^2) = o(1)$, connectivity error $O(P/R)$); $h = 1$ intersections outside matched blocks contribute at most $(1 - y)^2 W + o(1)$; and $h \ge 2$ intersections are controlled by Lemma~\ref{lem:H-conn-geom}(3).
+
+For the star slots, log-normalizers contribute $V_z + o(1)$, success probability tilts contribute $-2(1 - y)V_z + o(1)$, singleton intersections in~\eqref{eq:na-bound} cost at most $(1 - y)V_z + o(1)$, and each nonmatched cell $2 \le c < d$ costs $O(m r_z^{2d - c}) \le P/R$. Together this gives $yV_z + o(1)$ beyond matched savings $ymk\ell(r_z^d)$. To save $yV_z/2$ at large~$y$, change the numerator star logit from $2\rho$ to $(2 - y)\rho$, paying at most $yL\sqrt{V_z}$ via the common restriction $|\rho(Y - mwr_z)| \le L\sqrt{V_z}$. Relative to $2\rho$, the log-normalizer shifts by $(-2y + y^2/2)V_z$ and the success term by $y(2 - y)V_z$, giving net $(y - y^2/2)V_z + o(1) + yL\sqrt{V_z}$.
+
+Combining with the combinatorial proportion~\eqref{eq:prefix-prop} (using $\ln w$ in place of $L$), the total exponent is bounded above by
+\begin{equation}\label{eq:ext-exp}
+-y\bigl(E_z - V_z/2 - L\sqrt{V_z}\bigr) - y(1 - y)\Bigl[\binom{k}{2}\ell(g) - \frac{V_z}{2}\Bigr] + O\bigl(\ln w\,\min(j, k - j)\bigr) + o(1).
+\end{equation}
+The sum of the two bracketed coefficients before negligible errors is $\ln P_1 - k\eta_d - mk\ell(r_z^d) \sim w\ln w$. In both case~(i) and case~(ii) (\eqref{eq:ext-cond}), the first bracket is positive and diverging (and in~\eqref{eq:ext-exp} the quadratic algebraic skeleton is verified in \texttt{RemCrossoverAndDense.lean}, \texttt{extension\_neg}). Thus interior terms sum geometrically to $o(1)$, the diagonal vanishes, and $j = 0$ contributes at most $1 + o(1)$.
+\end{proof}
+
+\begin{corollary}[Fixed-count transfer for ordinary prefixes]\label{cor:slice-ext}
+If $ma \le 3sL$, $A \to +\infty$, and $ng \le (1 + o(1))s^2 L$ (with $k > 0$), then $\Prob_{G(n, M)}(h \ge t) = 1 - o(1)$.
+\end{corollary}
+
+\begin{proof}
+Conditioned on a successful prefix, the $N' := N - \binom{u}{2}$ outside and crossing slots are uniform given their edge sum. Under the single tilt $h = -D/v$ of Lemma~\ref{lem:local}, that sum is independent of prefix success, so Lemma~\ref{lem:local} and Hoeffding's inequality imply that with probability $1 - o(1)$ its density is at least $p - P/n - O(\sqrt{L/N'})$. By monotonicity it suffices to extend in product measure at this density minus a further $2\sqrt{L/N'}$. This changes empty probabilities by $1 + o(1)$ relatively (preserving case~(i) of Proposition~\ref{prop:extension}, and for $w \sim n$ changing $E_0, V$ by at most $O(L^{15})$). Since conditional failure probability is $o(1)$ per prefix, the expected number of unextendible successful prefixes is $o(1)$ times the prefix mean; Proposition~\ref{prop:prefix-exist} and Markov's inequality conclude the proof.
+\end{proof}
+
+% =====================================================================
+\section{Lower Bound in the Crossover and the Uniform Margin Lemma}
+\label{sec:crossover-lower}
+% =====================================================================
+
+We now prove~\eqref{eq:uniform-margin} of Theorem~\ref{thm:1}(b). Work in product measure at test density~$p$ under the hypothesis
+\begin{equation}\label{eq:crossover-hyp}
+(1 - o(1))s^2 L \le ng \le 4s^2 L, \qquad ma \le 4sL, \qquad A \ge c\min\{msL,\, s^2 L\}, \qquad \widehat{F} \ge C(A, V) + cJ
+\end{equation}
+for any fixed $c > 0$ (with $m \ge 1$ and $w \sim n$). Note that $u = O(n/R^2)$, $J \asymp s^2 L R$, $V \le PR$, $A = A_0 + o(1)$, $\widehat{F} = F + O(P) = F + o(J)$, and $B \ge (1 - o(1))mkf$ because $A_0 \le msL$. Because $V/m = w a f(1 - r) = n^{-1 + o(1)}$, we have $V = o(msL)$ throughout; whenever $ma \le sL$, factorial bounds give $A_0 \ge (1/2 - o(1))msL \gg V$ (so $C(A, V) = 0$), whereas whenever $ma > sL$, the condition $A \le V/2 + J/L = o(msL)$ forces $ma \sim 2sL$ (hence $m \gg s$, $\min\{msL, s^2 L\} = s^2 L$, and $A \ge cs^2 L \gg sL$).
+
+Once product-measure existence $\Prob_p(h \ge t) = 1 - o(1)$ is proved, monotonicity of $\{h \ge t\}$ transfers it directly to the slice $e(G) = M$ at its mean:
+\begin{equation}\label{eq:prod-to-slice}
+\begin{split}
+\Prob\bigl(h(G(n, M)) \ge t\bigr)
+&\;=\; \Prob_p\bigl(h \ge t \mid e(G) = M\bigr) \\
+&\;\ge\; \Prob_p\bigl(h \ge t \mid e(G) \le M\bigr) \;\ge\; 1 - \frac{\Prob_p(h < t)}{\Prob_p(e(G) \le M)} \;=\; 1 - o(1),
+\end{split}
+\end{equation}
+since $\Prob_p(e(G) \le M) = \frac{1}{2} + o(1)$ at $p = M/N$. We split~\eqref{eq:crossover-hyp} into two subcases according to $A$ versus $V/2 + J/L$.
+
+\subsection{Subcase 5a: \texorpdfstring{$A \le V/2 + J/L$}{A <= V/2 + J/L} (Small-Prefix and Capped Weighted-Prefix Cases)}
+\label{sec:subcase-5a}
+
+\emph{Small-prefix case ($ma \le sL$).} By factorial bounds, $A_0 \ge (1/2 - o(1))msL$. Since $V/m = n^{-1 + o(1)}$, we have $V = o(A_0)$ and $C(A, V) = 0$, while $A \le V/2 + J/L$ forces $A = O(J/L)$, whence $m = n^{o(1)}$ and $u = ms = n^{o(1)}$. Use unweighted prefixes in product measure (zero tilt). The product pair bound of Proposition~\ref{prop:prefix-exist} at zero tilt has $h = 1$ singleton cost $O(u^2 a^2) = o(1)$, multiple-cell and connectivity factors averaging to $1 + o(1)$ by Lemma~\ref{lem:H-conn-geom}, and for every $1 \le j \le m$ exponent at most $-jA_0/m + O(L\min(j, m - j)) \le -\Omega(jsL)$ (using~\eqref{eq:prefix-prop} and $\lambda := \binom{m}{2}\ell(a) \ge 0$). Thus the unweighted prefix count concentrates with relative variance $o(1)$. Moreover, $E_0 - V/2 = F - A_0 - V/2 = \widehat{F} - A - V/2 + O(P) \ge cJ - o(J)$ since $A + V/2 = O(J/L) = o(J)$. Proposition~\ref{prop:extension}(ii) (\eqref{eq:ext-cond} at $z = 0$) and Markov's inequality on failed prefixes therefore yield $\Prob_p(h \ge t) = 1 - o(1)$, and~\eqref{eq:prod-to-slice} finishes this case.
+
+\emph{Large-prefix case ($ma > sL$).} Here $A \le V/2 + J/L = o(msL)$ forces $ma \sim 2sL$, $V \asymp sLJ$, and $A \ge cs^2 L$ (with $\lambda \sim msL$). Define the precise tilt parameter
+\begin{equation}\label{eq:z-budget}
+z \;:=\; \min\Bigl\{1,\; \sqrt{\frac{2}{V}}\,\bigl(\sqrt{A} - L^5\bigr)_+\Bigr\}.
+\end{equation}
+Assign to every successful prefix the capped weight
+\[
+W_z \;:=\; \frac{\exp(zX)}{\Exp[\exp(zX)]}\,\bfone_{\{X \le zV + L\sqrt{V}\}}.
+\]
+Under the uncapped tilt $\exp(zX)/\Exp[\exp(zX)]$, the star indicators have parameter $r_z$, and the cap loses $o(1)$ relatively by the binomial variance of $X$. By~\eqref{eq:z-budget}, expanding the square when $\sqrt{A} > L^5$ ensures $A - \frac{1}{2}z^2 V - zL\sqrt{V} \to +\infty$ uniformly, while replacing $\min(1, \sqrt{2A/V})$ by $z$ changes $zV$ by at most $O(L^5 \sqrt{V}) = o(J)$. Hence
+\[
+E_z - \frac{V}{2} \;=\; F - A_0 + zV - \frac{V}{2} + o(1) \;\ge\; cJ - o(J),
+\]
+using the projection identity $C(A, V) = \frac{1}{2}V + A - \sqrt{2AV}$ for $A \le V/2$ and $A - V/2 \le J/L$ for $A > V/2$. Thus Proposition~\ref{prop:extension}(ii) (\eqref{eq:ext-cond}) applies under the uncapped star law.
+
+To verify concentration of the capped weighted prefix count, realize each uncapped weight as a normalized product of soft nonempty tests: attach to each star an independent private bit present with probability $e^{-za}$ and require a present slot including that bit (conditional success probability $e^{-zaY}$ given the graph). For $j = xm$ common small blocks, drop both caps when $x \le 1/2$, and when $x > 1/2$ bound one weight by its cap $\exp(\frac{1}{2}z^2 V + zL\sqrt{V} + o(1))$ and leave the other uncapped. The hard-hard $h = 1$ gain is $o(1) + n^{-1 + o(1)}j$ (plus fluctuation with all fixed exponential moments $1 + o(1)$) for $x \le 1/2$ since $D^2/v = o(1)$, and $O(P(1 - x))$ for $x > 1/2$. In~\eqref{eq:conn-cost}, soft stars have at most one touched slot and empty probability at most $ar$, totaling $O(ud)$ touched slots per family and costing $o(1)$. For the remaining terms of~\eqref{eq:na-bound}:
+\begin{itemize}[nosep]
+\item At $h = 1$: hard-soft costs $O(u^2 a^2 r) = o(1)$; soft-soft costs $O((nI + u^2)a^2 r^2)$, which for $x \le 1/2$ gives $o(1) + n^{-1 + o(1)}j$ plus a fluctuation with all fixed exponential moments $1 + o(1)$.
+\item At $h \ge 2$: the star center is fixed and its leaf block has a multiple intersection with an opposite small block. Per unmatched multiple cell there are at most $2n$ center choices costing $O(na^2 rR) = n^{-1 + o(1)}$. For matched leaf blocks, hard-soft has at most $2j(m - j)s$ centers counted with multiplicity, costing $n^{-1 + o(1)}\min(j, m - j)$; matched soft-soft costs at most $O(jna^2 r)$ and is used only for $x \le 1/2$.
+\end{itemize}
+By~\eqref{eq:prefix-prop}, the exponent is $-xA_0 - x(1 - x)\lambda$ up to these errors. For $x > 1/2$, writing $-xA_0 = -A_0 + (1 - x)A_0$ (with $A_0 \le PR$ and $\lambda \sim msL$) absorbs all off-diagonal errors while the cap leaves the diverging diagonal deficit $-(A_0 - \frac{1}{2}z^2 V - zL\sqrt{V}) \to -\infty$. For $x \le 1/2$, terms sum geometrically as in Proposition~\ref{prop:prefix-exist}. Hence the capped weighted prefix count has relative variance $o(1)$. By Proposition~\ref{prop:extension}(ii), the expected capped weight of unextendible successful prefixes is $o(1)$ times the total mean, so Markov's inequality yields $\Prob_p(h \ge t) = 1 - o(1)$.
+
+\subsection{Subcase 5b: \texorpdfstring{$A > V/2 + J/L$}{A > V/2 + J/L} (Capped Complete-Model Second Moment)}
+\label{sec:subcase-5b}
+
+Count complete equitable models weighted by $\exp(-\theta e(G))$ with $\theta := g/(1 - p)$, restricted to
+\begin{equation}\label{eq:full-cap}
+X \;\le\; V + L\sqrt{V}.
+\end{equation}
+At edge tilt $-\theta$, the independent star groups are conditioned as in~\eqref{eq:X-mgf}: the scaled variance is $(1 + o(1))V$ and the mean shifts from $V$ by $O(Vf + mwarPg) = o(\sqrt{V})$ (valid also for $m = 1$), so the cap loses $o(1)$ relatively. Prescribe $j = xm$ matched small blocks and $i = yk$ matched large blocks, and write $\lambda_0 := \binom{m}{2}\ell(a)$, $\lambda_1 := \binom{k}{2}\ell(g)$. Removing $id$ vertices from $n - js \ge w$ costs at least $\ln(w!/(w - id)!) \ge y\ln(w!)$ and applying log-convexity to $n - js$ gives the combinatorial proportion bound
+\[
+-x\ln P_0 - y\ln P_1 + O\bigl(L[\min(j, m - j) + \min(i, k - i)]\bigr),
+\]
+valid at all corners. Including matched savings, the baseline exponent before overlap gains is at most
+\begin{equation}\label{eq:2d-base}
+-x(1 - x)\lambda_0 - y(1 - y)\lambda_1 - x(1 - y)A_0 - y(1 - x)B - xyF.
+\end{equation}
+The edge tilt $-\theta$ contributes~\eqref{eq:W-edge-tilt} with $w$ replaced by~$n$ (small-small and small-large derivatives times $\theta$ are $O(Pg(u^2 a + unf)) = o(1)$, and replacing $w$ by $n$ costs $P/R^2$). Set
+\[
+D_* \;:=\; sL\bigl[\min(j, m - j) + \min(i, k - i)\bigr] + y(1 - x)B.
+\]
+Evaluating~\eqref{eq:na-bound} at tilt $-2\theta$ (which alters empty powers by $1 + O(P/n)$):
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+\item \emph{$h = 1$ outside large-large.} With $I := |U_0 \cap U'_0|$, the remaining singleton gain is $O(u^2 ag + unfg + u^2 af + u^2 f^2 + I^2 a^2 + Inf^2)$. The first four terms are $o(1)$. For $y \le 1/2$, $I = js + I'$ with $\Exp[I'] \le 3u^2/n$ and hypergeometric tail, so the last two terms are $n^{-1 + o(1)}j$ plus negligible fluctuation. For $y > 1/2$ they are at most $P$, absorbed since $B \gg L^C$ for every fixed~$C$ when $y > 1/2, x \le 1/2$ and by~\eqref{eq:crossover-hyp} when $x > 1/2$.
+\item \emph{$h \ge 2$ with an exact match.} All-unit squares cost $n^{-1 + o(1)}$. A matched small block against a singleton belonging to two large blocks gives the dominant overlap term
+\begin{equation}\label{eq:main-V-gain}
+j(1 - y)w f^2(R - 1) \;=\; x(1 - y)V \bigl(1 + O(n^{-1 + o(1)})\bigr).
+\end{equation}
+Other types with a matched small block involve at most $2j(1 - x)u$ small-membership opposite vertices costing $O(a^2 R)$ each; with a matched large block, at most $i(1 - y)w$ two-large memberships cost $O(g^2 bR)$ each and at most $2i(1 - x)u$ mixed memberships cost $O(f^2 bR)$ each, giving $n^{-1 + o(1)}[\min(j, m - j) + \min(i, k - i)] + o(y(1 - x)B)$.
+\item \emph{Remaining $h \ge 2$ arrays with a multiple cell.} If some row has maximum $< 0.9s$, then $h \le 0.9sd$ and at most $nd^2$ choices per multiple cell cost $n^{-0.09 + o(1)}$. Otherwise the two largest entries lie on a diagonal and are $\ge 0.9s$. For a cell of row/column sizes $s + e, s + e'$ and entry $c$, set $D_c := s + e + e' - c$ ($0$ for matched small, $1$ for matched large, $\ge 1$ for unmatched). Expanding the union of the two rectangles and bounding the off-diagonal product by $D_c D_{c'}$ gives union size at least $s^2 + s(D_c + D_{c'}) - [(c - s)(c' - s) + D_c D_{c'}]$. For $D_c + D_{c'} \le 3$ the bracket is $O(1)$; for larger sums the loss is at most $0.2s(D_c + D_{c'})$. Hence per unmatched cell, a matched small partner costs $O(ma/R)$; a matched large partner costs $O(ka/R^3)$ (or $O(ia/R^2)$ when $D_c = 1$, summed over at most $2(1 - x)m$ cells to $o(y(1 - x)B)$); and two unmatched cells cost $O(ma/R^2)$ (when both have $D_c = 1$) or $O(na/R^3)$ otherwise, so every case costs at most $P/R$ per cell except the explicitly absorbed term.
+\end{enumerate}
+
+To neutralize~\eqref{eq:main-V-gain} when $x > 1/2$ and $y \le 1/2$, retain~\eqref{eq:full-cap} on the first model only and majorize its indicator by $\exp(V + L\sqrt{V} - X)$. Under tilt $-2\theta$, integrate the stars of the $(1 - x)m$ unmatched small rows of the first model against $\exp(-X)$ via Harris's inequality (increasing success against decreasing weight), costing $(1 - x)V/2 + o(1)$ in centered normalizer. For the $j$ shared small rows, stars to vertices outside the shared rows are independent Bernoulli indicators used only by adjacency from those rows: $-X$ raises the missing logit by~$a$ on the $w$ outside vertices of the first partition, costing $xV/2 + o(1)$ in centered normalizers while reducing the log-probability of the $jk$ first-partition and $j(k - i)$ distinct second-partition large-block tests by $x(2 - y)V + o(1)$ (missing at most $j(1 - x)u$ vertex incidences, error $O(juaf) = O(P/R)$). Applying Lemma~\ref{lem:na} on the star indicators for their remaining dependence yields the same overlap bounds up to $1 + O(Pa)$. Combining the cap with~\eqref{eq:main-V-gain} gives the exact algebraic identity (verified in \texttt{RemCrossoverAndDense.lean}, \texttt{capped\_identity} and \texttt{corner\_prefix}):
+\[
+\bigl[x(1 - y) + 1 + \tfrac{1}{2} - x(2 - y)\bigr]V + L\sqrt{V} \;=\; \frac{V}{2} + (1 - x)V + L\sqrt{V}.
+\]
+Because $V/m, V/k = n^{-1 + o(1)}$, this is bounded by $x(1 - y)V/2 + o(D_*) + o(J/L)$ on $x > 1/2, y \le 1/2$ (and on $x > 1/2, y > 1/2$ or $x \le 1/2$, \eqref{eq:main-V-gain} alone is $o(D_*)$ without needing the cap). Since $A_0 - V/2 \ge J/L$ (or $A_0 - V/2 \ge \frac{1}{2}cmsL$ when $m$ is small), $\lambda_0 + A_0 - V/2 \sim msL$, $\lambda_1 \asymp ksL$, $B \gg msL$, and $F \ge cJ$, the baseline~\eqref{eq:2d-base} with $A_0$ replaced by $A_0 - V/2$ in the capped region absorbs every error: the lower-left quadrant sums geometrically at rate $\Omega(sL)$, the other three quadrants sum to $n^2\exp(-\Omega(\min(msL, J/L))) = o(1)$, and $(x, y) = (0, 0)$ contributes $1 + o(1)$. Thus the relative variance vanishes, and~\eqref{eq:prod-to-slice} completes the proof of~\eqref{eq:uniform-margin}.
+
+% =====================================================================
+\section{Proof of Theorem~\ref{thm:1}: Integer Closing, Crossover Shift, and Fixed-\texorpdfstring{$p$}{p} Staircase}
+\label{sec:thm1-proof}
+% =====================================================================
+
+\subsection{Closing the Integer Argument (Parts (a) and (b))}
+
+Throughout this subsection, for Theorem~\ref{thm:1}(a) evaluate upper and lower tests at the same density $p_M = M/N$; for Theorem~\ref{thm:3}(a) evaluate upper tests at $p_+$ and lower tests at $p_-$. Under the density change from $p_-$ to $p_+$ (for candidates satisfying the crude bounds of~\eqref{eq:test}),
+\begin{equation}\label{eq:density-change}
+|\Delta A| \le O\bigl(K\sqrt{p}\,(u/n)s^2 L\bigr) + o(1) = o(s^2 L), \qquad |\Delta \widehat{F}| \le P, \qquad |\Delta V| = o(1) \quad (ng \asymp s^2 L),
+\end{equation}
+using $D/\sqrt{v} = O((u/n)s^2 L\sqrt{p/(1 - p)})$, the logit derivative bounds of Section~\ref{sec:local-bound}, and $K\sqrt{p} = p^{1/4} = o(1)$ (while $u/n = O(1/R^2)$ when $ng \asymp s^2 L$, making $\Delta A = o(1)$ there).
+
+Near $n/t = \sqrt{L/q} + 2$, all crude bounds of~\eqref{eq:test} hold and $A \ge cmsL$ (since $na$ is smaller than every inverse power of $L$); near $n/t = \sqrt{L/q} - 2$ and below, $ng \gg s^2 L$. Hence the greatest accepted integer $T$ lies strictly inside the band. Applying Proposition~\ref{prop:exclusion} to the single deterministic integer $T + 1$ yields $\Prob_{G(n, M)}(h \ge T + 1) = o(1)$; monotonicity of $\{h \ge t\}$ covers all larger~$t$.
+
+It remains to prove $\Prob_{G(n, M)}(h \ge T - 1) = 1 - o(1)$. Let $s, d, m, k$ denote the parameters at $T$.
+\begin{itemize}[nosep]
+\item \emph{Same sizes ($m > d$).} Stepping from $T$ to $T - 1$ replaces $(m, k)$ by $(m - d, k + s)$. If $ma \ge 1.5sL$, the prefix gains at least $(0.5 - o(1))dsL$ (entropy loss at most $dsL$, adjacency gain at least $d(m - d)a$, edge-correction change $o(1)$). If $ma < 1.5sL$, the new prefix already has margin at least $(0.24 - o(1))(m - d)sL$ by factorial bounds (also at $p_-$). Thus $A_{\mathrm{new}} \ge c\min\{(m - d)sL, s^2 L\}$ and the crude prefix bound persists. If $ng < s^2 L$, Corollary~\ref{cor:slice-ext} applies directly. Otherwise,
+\[
+\widehat{F}_{\mathrm{new}} = \widehat{F} + (1 + o(1))J, \qquad V_{\mathrm{new}} = V + o(1),
+\]
+because the cross-adjacency savings are $(dk - sm + ds)\ell(f) \sim nf = J$ while all other changes are $O(P)$. When $ma < 1.5sL$, both penalties vanish ($V/m = n^{-1 + o(1)}$); when $ma \ge 1.5sL$, $A$ increases so $C(A_{\mathrm{new}}, V_{\mathrm{new}}) \le C(A, V) + o(J)$ by monotonicity and the square-root modulus of $C$ (formalized in \texttt{RemCrossoverAndDense.lean}, \texttt{penalty\_antitone} and \texttt{penalty\_modulus}). Section~\ref{sec:crossover-lower} (\eqref{eq:uniform-margin}) therefore yields $\Prob_{G(n, M)}(h \ge T - 1) = 1 - o(1)$.
+\item \emph{Reset ($1 \le m \le d$).} Here $A \sim msL > V/2$ (as $V/m = n^{-1 + o(1)}$), so $C(A, V) = 0$ at $T$. At $T - 1$ the block sizes become $(d, d + 1)$ with $k' = d - m$ larger blocks and $m' = n/d - O(d)$ smaller ones. If $ng < s^2 L$, the new prefix margin is $\Omega(nL)$ directly. Otherwise, compare $\widehat{F}(T)$ with the pure size-$d$ product log-moment at real count $n/d$ via Gamma factorials: only $O(d)$ blocks change, so the pure size-$d$ moment exceeds $\widehat{F}(T)$ by $mk\ell(f) + O(P)$. Since $m \ge 1$ and $d = o(L)$ (Lemma~\ref{lem:d-over-L}), we have $mk\ell(f) \ge (1 - o(1))J/d \gg J/L$. Replacing $n/d$ by $m'$, transferring to $p_-$, and restoring the edge correction cost at most $O(P)$. Hence the new prefix margin diverges, and since only $k' = O(d)$ large blocks remain, Proposition~\ref{prop:prefix-exist} and Corollary~\ref{cor:slice-ext} (or Proposition~\ref{prop:prefix-exist} alone when $k' = 0$, i.e.\ $m = d$) yield $\Prob_{G(n, M)}(h \ge T - 1) = 1 - o(1)$.
+\end{itemize}
+Together with Propositions~\ref{prop:exclusion}, \ref{prop:prefix-exist}, Corollary~\ref{cor:slice-ext}, and Section~\ref{sec:crossover-lower}, this proves parts~(a) and~(b) of Theorem~\ref{thm:1}.
+
+\subsection{Exact Crossover Displacement (Part (c))}
+
+Suppose $ma \sim 2sL$, $ng \sim 2s^2 L$, and at a reference equitable integer $t$ we have $|A| \le P$ with $\max(-A, 0) = o(s^3 L^2)$ and $|\widehat{F}| = O(J)$. Stepping from $t$ to $t - i$ for $i = O(sL)$ increases $A$ by $(1 + o(1))i s^2 L$ (in particular, $A(t - i) \le P + O(s^3 L^2) = o(V)$ since $V \asymp s^3 L^2 R$), alters $V$ by $o(1)$, and increases $\widehat{F}$ by $(1 + o(1))iJ$. At $i_\pm := \lfloor (1 \pm \delta)V/(2J)\rfloor$ for any fixed $\delta \in (0, 1)$, we have $i_\pm \sim (1 \pm \delta)sL$, so $C(A(t - i_-), V) = (1 - o(1))V/2$ and $\widehat{F}(t - i_-) < C(A(t - i_-), V) - \frac{\delta}{2}V/2$ (giving $h < t - i_-$ whp by Proposition~\ref{prop:exclusion}), while $\max(-A, 0) = o(s^3 L^2)$ guarantees $A(t - i_+) = A + (1 + \delta + o(1))s^3 L^2 \gg s^2 L$ together with $\widehat{F}(t - i_+) - C(A(t - i_+), V) \ge \frac{\delta}{2}V/2 \gg J$ (giving $h \ge t - i_+$ whp by~\eqref{eq:uniform-margin}). Since $V/(2J) = (w/n)ma(1 - r)/2 \sim sL$, this proves $h = t - (1 + o_{\Prob}(1))V/(2J) = t - (1 + o_{\Prob}(1))sL$.
+
+To see that simultaneous crossings are attained for every large integer~$s$ at fixed $p \in (0, 1)$, allow real $n$ in $ng/(2s^2\ln n) \in [0.9, 1.1]$ and solve $A(n, m) = 0$ continuously near $2sL/a$. At $(2 \pm 0.1)sL/a$, $A$ has opposite signs by factorial bounds and derivative $-(1 + o(1))sL$ near the root ($u/n = O(R^{-2})$). Along this prefix-root curve, $\widehat{F}/(nL) = 1 - ng/(2s^2 L) + o(1)$, so a simultaneous real zero exists by continuity. Rounding $n$ to an integer, $M$ to $pN + O(n)$, and $t$ to an integer shifts $A$ by $O(s^2 L)$ (in particular $|A| = O(s^2 L) = o(s^3 L^2)$) and $\widehat{F}$ by $O(J)$ (using the digamma estimate $\psi(x + 1) = \ln x + O(1/x)$, $|\partial_m A| = (1 + o(1))sL$, and $|\partial_m \widehat{F}| = O(J/d)$).
+
+\subsection{Fixed-\texorpdfstring{$p$}{p} Natural-Density-\texorpdfstring{$1$}{1} One-Point Concentration and Staircase (Part (d))}
+
+Fix $p \in (0, 1)$, $M_0(n) := \lfloor pN\rfloor$ (with $N = \binom{n}{2}$), and any non-decreasing $\omega(n) \to \infty$ with $\omega(n) = o((\ln n)^2)$. On each scale $[n_s, n_{s+1})$ ($s \ge s_0(p)$, writing $d = s + 1$, $n_d = n_{s+1}$, and $\delta_{\mathrm{cross}} := 4b^{-s}$), let $\tilde{t}_0(n) := (n + m_*(n, M_0(n)))/d$ be the real prefix root solving $A(n, M_0(n); m_*) = 0$, and put $t_0(n) := \lfloor \tilde{t}_0(n)\rfloor$. Define $\calG_M$ to be the set of integers $n \in [n_s, n_d)$ ($s \ge s_0(p)$) satisfying $n \le (1 - \delta_{\mathrm{cross}})n_d$ (excluding only a genuinely thin upper crossover strip of relative width $\delta_{\mathrm{cross}} = 4b^{-s} \ll (\ln n)^{-2}$, rather than requiring $ng < s^2 L$, which would omit roughly the upper half of the scale since $n_d g \sim 2s^2 L$) together with $A(n, M_0(n); t_0(n)) \ge \omega(n)$ and $A(n, M_0(n); t_0(n) + 1) \le -\omega(n)$ (and $t_0(n) + 1 < n/s$).
+
+We verify that $\Prob(h(G(n, M_0(n))) = t_0(n)) \to 1$ along $\calG_M$. At $t_0(n) + 1$, we have $ma \le (2 + o(1))sL < 3sL$ and $A \le -\omega(n) \to -\infty$, so Proposition~\ref{prop:exclusion}(1) (which inspects only blocks of size at most~$s$ and requires no bound on $ng$) yields $\Prob_{G(n, M_0(n))}(h \ge t_0(n) + 1) = o(1)$. At $t_0(n)$, we have $ma \le (2 + o(1))sL < 3sL$ and $A \ge \omega(n) \to +\infty$, so Proposition~\ref{prop:prefix-exist} gives prefix concentration. If $ng \le s^2 L$, Corollary~\ref{cor:slice-ext} yields $\Prob_{G(n, M_0(n))}(h \ge t_0(n)) = 1 - o(1)$ directly. On the remaining slack range where $ng > s^2 L$ and $n \le (1 - \delta_{\mathrm{cross}})n_d$, we have $u/n = O(b^{-2s - 1}) = o(b^{-s})$ so $w \sim n$ and $n_d - w \ge (4 - o(1))b^{-s}n_d$. Consequently, $B \ge (4 - o(1))n_d L/R$, $mk\ell(f) \le (2 + o(1))n_d L/R$ (since $ma \le (2 + o(1))sL$ and $f/g = bR$), and $V = O(s^3 L^2 b^d) = o(n_d L/R)$, giving $E_0 - V/2 = B - mk\ell(f) - V/2 \ge (1 - o(1))n_d L/R \gg L\sqrt{V} + L^{20}$. Under the $O(P/n)$ density shift in the slice-transfer argument of Corollary~\ref{cor:slice-ext}, $E_0$ changes by at most $O(Ps^2 L) = o(n_d L/R)$ and $V$ by $o(1)$, so Proposition~\ref{prop:extension}(ii) at $z = 0$ and Markov's inequality on unextendible prefixes again yield $\Prob_{G(n, M_0(n))}(h \ge t_0(n)) = 1 - o(1)$.
+
+To bound the exceptional fraction on $[X/2, X]$ for large counting cutoffs~$X$, set $\varepsilon_0 := (\omega(X) + \ln\ln X)/(\ln X)^2$ and discard the left strip $[n_s, (1 + \varepsilon_0)n_s)$ (at most $O(\varepsilon_0 X)$ integers) and the upper crossover strip $((1 - \delta_{\mathrm{cross}})n_d, n_d)$ (at most $O(b^{-s} X) \ll \varepsilon_0 X$ integers). On the remainder, $1 - \beta \ge \frac{1}{2}\varepsilon_0$ (so $w_* \ge \frac{1}{2}\varepsilon_0 n \gg sd$, ensuring $t_0(n) + 1 < n/s$). Replacing $M_0(n)$ by real $pN$ shifts the smooth prefix root $m_*(n)$ by $O(\sqrt{L}/n) \ll L^{-2}$. Implicit differentiation of $A(n, pN; m_*(n)) = 0$ via $\partial_n A = -\ln(1 - \beta) + O(\frac{\beta}{n(1 - \beta)} + \frac{\beta^2 L^4}{n})$ and $\partial_m A = -((s - 1)L - s\ln(1 - \beta))(1 + o(1))$ gives
+\[
+m_*'(n) = \frac{-\ln(1 - \beta)}{(s - 1)L - s\ln(1 - \beta)}(1 + o(1)), \qquad m_*''(n) = -\frac{\beta}{(1 - \beta)\,n(s - 1)L}(1 + o(1)).
+\]
+Setting $\tilde{t}(n) := (n + m_*(n))/d$, because we use the zero-score center $t_0(n) = \lfloor \tilde{t}_0(n)\rfloor$ (rather than the $-L$-tolerant test $T$, whose $-L$ slack would widen the excluded arc to $O((L + \omega)/(s^2 L))$), membership $n \notin \calG_M$ on the retained strip forces $\{\tilde{t}(n)\}$ to lie in a cyclic arc around $0 \pmod 1$ of length $O(\omega(X)/(s^2 L)) = O(\varepsilon_0)$. Partitioning $[X/2, X]$ dyadically in $n - n_s$ down to $\varepsilon_0 n_s$, discard any clipped end piece of length below $X/(\ln X)^4$ (across $O(\ln X)$ dyadic blocks this removes at most $O(X/(\ln X)^3) \ll \varepsilon_0 X$ integers). Splitting each surviving block $[X_1, X_2]$ by residue $n = dk + r$ ($0 \le r < d$), the function $g_r(k) := \tilde{t}(dk + r)$ satisfies $|g_r''(k)| \asymp \lambda := \frac{\beta}{(1 - \beta)nL}$ on blocks of length $H = (X_2 - X_1)/d \ge X/(d(\ln X)^4)$ with $H\lambda^{1/2} = X^{1/2 - o(1)}$ (even near $n_d$, since $\beta \gtrsim b^{-2s - 1} = X^{-o(1)}$). By van der Corput's second-derivative exponential-sum bound and the Erd\H{o}s--Tur\'an inequality, the discrepancy modulo~$1$ on each surviving block is $O(\lambda^{1/3} + H^{-1}\lambda^{-1/2}) = O(X^{-1/3 + o(1)}) \ll (\ln X)^{-2}$. Summing over residues, dyadic blocks, and scales yields $|\{n \le X : n \notin \calG_M\}|/X = O((\omega(X) + \ln\ln X)/(\ln X)^2)$.
+
+Finally, since $n_s = 2s(s - 1)(\ln n_s)b^{s^2}(1 + O(\ln s/L))$, at $n = b^{d^2} = n_d / (2sdL(1 + o(1)))$ we have $\sqrt{\log_b n} = d$. For every $M = pN + O(n)$ and fixed $\varepsilon \in (0, 1)$, on the subinterval $n \in [(\ln n)n_s, b^{d^2 - \varepsilon d}]$ (whose logarithmic-measure fraction of $[n_s, n_d)$ is $1 - \varepsilon/2 + o(1)$), $T(n, M) = \lfloor n/d\rfloor + O(n/L^2)$ lies $\Theta(n/L)$ below $n/\sqrt{\log_b n}$, while for $n \in [b^{d^2}, (1 - \delta_{\mathrm{cross}})n_d]$ (with $\delta_{\mathrm{cross}} = 4b^{-s}$), $T(n, M)$ lies $O(n\ln L / L^{3/2})$ above $n/\sqrt{\log_b n}$. In particular, at $p = 1/2$ ($b = 2$) and $M = M_0(n)$, evaluating at $n = \lfloor n_d\rfloor$ gives $\log_2 n - 2\log_2\log_2 n = d^2 + \log_2(2\ln 2) + o(1) > d^2$ while $T(n, M_0(n)) \ge \lfloor n/d\rfloor$ (exceeding $n/\sqrt{\log_2 n - 2\log_2\log_2 n}$), showing that $2$ is the sharp asymptotic coefficient in the Bollob\'as--Catlin--Erd\H{o}s upper bound $n/\sqrt{\log_2 n - d_{\mathrm{BCE}}\log_2\log_2 n}$ ($d_{\mathrm{BCE}} > 2$).
+
+% =====================================================================
+\section{Proof of Theorem~\ref{thm:2}: All-Order Binomial Law and Exact Dichotomy}
+\label{sec:thm2-proof}
+% =====================================================================
+
+Fix $p \in (0, 1)$, and set $U := s^2 L$. Recall that $B_s(n)$ is the slice-corrected pure size-$s$ log-moment at density~$p$ with large real zero~$n_s$, $m_*$ is the \emph{positive descending root} of $A(n, \cdot) = 0$ (distinct from the trivial zero at $m = 0$), $w_* = n - sm_*$, $\beta = sm_*/n \in (0, 1]$, $\kappa = \ln(n/\max(1, w_*))/L \in [0, 1]$, and $\xi = (e(G) - pN)/\sigma_M \xrightarrow{d} \mathcal{N}(0, 1)$.
+
+\subsection{Proof of Part (a): Conditional Two-Point Law}
+
+For each fixed $K > 0$, let $\varepsilon_K(n)$ denote the maximum of $\Prob(h(G(n, M)) \notin \{T(M) - 1, T(M)\})$ over all integers $M$ with $|M - pN| \le K\sigma_M$. If $\varepsilon_K(n)$ did not tend to~$0$, selecting a maximizing slice $M_n$ along a subsequence with $\varepsilon_K(n) \ge \delta > 0$ and padding with $M_n = \lfloor pN\rfloor$ elsewhere would yield a sequence $M = pN + O(n)$ contradicting Theorem~\ref{thm:1}(a). Thus $\varepsilon_K(n) \to 0$ for every fixed~$K$. Conditioning on $e(G) = M$ (under which $G(n, p) \sim G(n, M)$), integrating over $|\xi| \le K$, and letting $K \to \infty$ proves Theorem~\ref{thm:2}(a).
+
+\subsection{Derivatives and Proof of Part (b): Away from a Jump}
+
+Differentiating the log-probability $\ln(1 - (1 - p)^{s^2})$ of a \emph{nonempty} $s^2$-rectangle with respect to~$p$ yields $s^2 a / ((1 - p)(1 - a))$, and one standard deviation of $e(G)/N$ is $\delta p = \sqrt{p(1 - p)/N} \sim \frac{\sqrt{2p(1 - p)}}{n}$. Since $m_* a \sim 2sL$ at the descending root, we obtain
+\begin{equation}\label{eq:A-xi}
+A_\xi \;=\; \bigl(1 + o(1)\bigr) S \frac{m_*^2 s^2 a}{2n} \;=\; \bigl(1 + o(1)\bigr) S\beta U.
+\end{equation}
+Connectivity contributes $O(\beta s b^{-s})$, differentiating the quadratic slice correction $-D^2/(2v)$ costs only $O(P/n)$ locally (its level need not be small), and shifting from real $pN$ to $\lfloor pN\rfloor$ alters $\xi$ by $O(1/n)$. Differentiating $A$ with respect to~$m$ via digamma functions gives
+\[
+A_m \;=\; s\,\psi(w + 1) - \ln(s!) - \psi(m + 1) - \Bigl(m - \frac{1}{2}\Bigr)\ell(a) - \eta_s + O(P/n) \;=\; -\bigl(1 + \kappa + o(1)\bigr)sL,
+\]
+so one integer step in~$t$ (changing $m$ by $d = s + 1$) costs $A_t = -(1 + \kappa + o(1))U$.
+
+Under the hypothesis of Theorem~\ref{thm:2}(b), $x = (n - n_s)/s^2 \to \infty$ and $\beta U \to \infty$. We have $w_*/(sd) \to \infty$: when $n/n_s \to 1$, the pure deficit is $(1 + o(1))(n - n_s)L$ and reclaiming a vertex near the root gains between $(1 - o(1))L$ and $(2 + o(1))L$ by digamma bounds, while on subsequences with $n/n_s$ bounded away from~$1$ we have $w_* = \Omega(n)$. Hence the derivatives $A_\xi, A_t$ are uniform over $O(1)$ displacements in~$t$. Moreover, $\beta ng = O(Ub^{-2s - 1})$, so $\beta U \to \infty$ forces $ng = o(1)$; the extension is therefore slack (large completions have entropy $\Omega(w\ln w)$ against negligible cross/internal costs, and small completions are covered by the $k \le R^{1/2}$ case of Proposition~\ref{prop:extension}).
+
+Set $t_0 := \tilde{t}(\lfloor pN\rfloor)$ and $\theta := \beta S/(1 + \kappa)$ (which is permitted to tend to~$0$). Uniformly for bounded~$z$ and $|j - t_0| \le C\theta$,
+\[
+\frac{A(j; z)}{S\beta U} \;=\; z - \frac{j - t_0}{\theta} + o(1).
+\]
+Fix $\varepsilon > 0$ and remove the strip $|z - (j - t_0)/\theta| \le \varepsilon$. Outside this strip, $|A(j; z)| \ge \frac{1}{2}\varepsilon S\beta U \to \infty$, so Theorem~\ref{thm:1}(b) decides $\{h \ge j\}$ with probability $1 - o(1)$ on the upper side and $o(1)$ on the lower side. By the binomial central limit theorem, the strip probability is $O(\varepsilon) + o(1)$ uniformly in~$j$ (including lattice atoms). For integers outside $|j - t_0| \le C\theta$, compare scores at the real endpoints $t_0 \pm C\theta$, use the descending slope at the nearest exterior integers, and apply monotonicity of $\{h \ge j\}$ farther out (which works even when $[t_0 - C\theta, t_0 + C\theta]$ contains no integer). Letting $C, K \to \infty$ and $\varepsilon \to 0$ yields $\Prob(h \ge j) = \Phi((t_0 - j)/\theta) + o(1)$ uniformly in $j \in \mathbb{Z}$.
+
+\subsection{Proof of Part (c): At a Jump, With Direct All-Profile Cap Proof}
+
+Suppose $x = (n - n_s)/s^2$ stays bounded (of either sign, with $s$ the nearby scale index), and write $t = \lfloor n/s\rfloor - r$ for a fixed integer $r \ge 0$, so $m = dt - n$ and $w = dk$ with $k = n - st = s(\phi + r)$. In this window, $B_s'(n) = -(1 + o(1))L$, so $B_s(n) = -xU + o(U)$. The loss of size-$s$ blocks relative to the real pure count $n/s$ is $h_0 := w/s = d(\phi + r)$. The exact entropy change is
+\[
+h_0\ln(s!) + \ln\Gamma(n/s + 1) - \ln\Gamma(n/s - h_0 + 1) - \ln\Gamma(w + 1) \;=\; o(U),
+\]
+while the adjacency saving is $(2 + o(1))h_0 sL = 2(\phi + r)U + o(U)$, the change in the quadratic edge correction over this displacement is $o(U)$, and the density response is $SUz + o(U)$. Hence
+\[
+\frac{A(\lfloor n/s\rfloor - r; z)}{U} \;=\; -x + 2(\phi + r) + Sz + o(1).
+\]
+For each fixed $r \ge 0$, the completion has only $k = s(\phi + r) = O(s)$ blocks (covered by the small-completion case of Proposition~\ref{prop:extension}, or pure prefix when $k = 0$), and the identical strip argument of Part~(b) gives $\Prob(h \ge \lfloor n/s\rfloor - r) = \Phi((\phi + r - x/2)/(S/2)) + o(1)$ (also when the nearby slice shifts scale, since Theorem~\ref{thm:1}(b) applies to the size-$s$ prefix at either admissible index).
+
+To prove the upper cap $\Prob(h(G(n, p)) > \lfloor n/s\rfloor) \to 0$ directly across \emph{every} size profile (without relying on the acceptance test), work in product measure $G(n, p)$ at density~$p$ and set $t := \lfloor n/s\rfloor + 1$, so $m' := st - n \in [1, s]$. Since $G(n, p)$ is connected whp, any $K_t$-model can be enlarged to a spanning model by greedily absorbing unused vertices along edges. For block sizes $(c_i)_{i=1}^t$, let $D := \sum_{i=1}^t (s - c_i)_+ \ge m'$. Total positive excess above~$s$ equals $D - m'$, so at most $2D$ blocks differ in size from~$s$.
+\begin{itemize}[nosep]
+\item If $D \le t/4$, at least $t/2$ blocks have size~$s$ and at least $D/s$ blocks have size $\le s - 1$. Relative to the uncorrected pure size-$s$ log-moment at real count $n/s$ (which is $O(P)$ in the jump window), the entropy gain from changing at most $2D$ blocks is at most $O(DsL)$ (multiplicity factorial changes by $O(DL)$ and dropping exceptional factorials gains at most $O(Ds\ln s)$), and dropping connectivity and pure-pure adjacency on those blocks gains at most $O(DsL)$. However, adjacency between the $\ge D/s$ blocks of size $\le s - 1$ and the $\ge t/2$ blocks of size~$s$ alone costs at least
+\[
+\frac{D}{s}\cdot\frac{t}{2}\,b^{-s(s - 1)} \;=\; \Omega\bigl(DLb^s\bigr).
+\]
+Because there are at most $n^{O(D)}$ size profiles and the uncorrected pure score is $O(P)$, summing over all $1 \le m' \le D \le t/4$ yields $o(1)$.
+\item If $D > t/4$, at least $t/(4s)$ blocks have size $\le s - 1$; their mutual adjacency alone costs $\Omega((t/s)^2 b^{-(s - 1)^2}) \gg nL$, overwhelming all $t^n \le e^{nL}$ labeled vertex assignments.
+\end{itemize}
+Thus $\Prob(h(G(n, p)) \ge \lfloor n/s\rfloor + 1) \to 0$, completing Part~(c).
+
+\subsection{Proof of Part (d): Exact Dichotomy}
+
+\emph{Necessity.} Suppose~\eqref{eq:iff-cond} fails along a sequence. Pass to a subsequence along which either (i) $n/n_s \to c \in [1, \infty)$ with $x = (n - n_s)/s^2 \to \infty$, (ii) $x = (n - n_s)/s^2$ converges, or (iii) $x_d := (n - n_d)/d^2$ converges. In case~(i), $\beta \to 1/c > 0$, $\kappa \to \kappa_0 \in [0, 1]$, and $\theta \to \beta S/(1 + \kappa_0) > 0$, so Theorem~\ref{thm:2}(b) applies; in cases~(ii)--(iii), Theorem~\ref{thm:2}(c) applies with width $S/2 > 0$. Pass to a further subsequence along which fractional parts converge, and recenter by subtracting $\lfloor \tilde{t}\rfloor$ in case~(i) or the cap $\lfloor n/s\rfloor$ (resp.\ $\lfloor n/d\rfloor$) in cases~(ii)--(iii). Each resulting limiting law $\min(N_0, \lfloor \tilde{\phi} + \sigma Z\rfloor)$ ($\sigma > 0$, $N_0 \in \mathbb{Z} \cup \{\infty\}$) assigns strictly positive mass to three fixed distinct integers (and in fact to every sufficiently negative integer; formalized in \texttt{RemCrossoverAndDense.lean}, \texttt{clipped\_two\_point\_lt\_one} and \texttt{two\_point\_lt\_one}). Eventually every moving pair $\{a_n, a_n + 1\}$ omits at least one of those three fixed integers and therefore misses at least half of the smallest of their three limiting masses, refuting two-point concentration.
+
+\emph{Sufficiency.} Assume~\eqref{eq:iff-cond}, which implies $\beta \to 0$ and $\Delta := n_d - n \gg s^2$. Fix an arbitrary constant $K > 0$; we first prove that for $T^+_K := \max_{|\xi| \le K} T(M)$,
+\[
+\Prob\Bigl(h\bigl(G(n, p)\bigr) \in \{T^+_K - 1,\, T^+_K\}\Bigr) \;\ge\; \Prob(|\xi| \le K) - o_K(1),
+\]
+and then diagonalize by letting $K = K(n) \to \infty$ slowly enough that all slice errors vanish simultaneously.
+
+With $K$ fixed, we have $K\beta = o(1)$, $Ks^2 = o(\Delta)$, and $K(\beta + b^{-d}) = o(1)$. By the worst-slice contradiction argument of Part~(a), all slice failure probabilities invoked from Theorem~\ref{thm:1}(a)--(b) vanish uniformly over integer slices $M$ with $|M - pN| \le K\sigma_M$. In particular, $\Prob(h \le T^+_K \text{ and } |\xi| \le K) = \Prob(|\xi| \le K) - o(1)$, so it suffices to show $\Prob_{G(n, M)}(h \ge T^+_K - 1) = 1 - o(1)$ uniformly over $|\xi| \le K$.
+
+Write $j_0 := \lfloor n/d\rfloor$. First note that $j_0$ is achievable across the entire window: when $\Delta = o(n_d)$, the pure size-$d$ score satisfies $B_d(n; \xi) = (1 + o(1))\Delta L + O(Kd^2 L) \to +\infty$ uniformly over $|\xi| \le K$ (rounding down to $j_0$ alters the prefix by $O(d^2 L)$ and leaves $< d$ completion blocks, so Proposition~\ref{prop:prefix-exist} and Corollary~\ref{cor:slice-ext} give $h \ge j_0$ whp; when $\Delta \asymp n_d$, $B_d(n; \xi) = \Omega(nL) \to +\infty$ directly). Consequently, if $T^+_K - 1 \le j_0$, then $\Prob_M(h \ge T^+_K - 1) \ge \Prob_M(h \ge j_0) = 1 - o(1)$ uniformly over $|\xi| \le K$.
+
+Now suppose $T^+_K - 1 > j_0$, so $t := T^+_K - 1$ lies in scale~$s$ with $m_{\mathrm{new}} \ge 1$ and $w \sim n$. Let $M^*$ be a slice in $|\xi| \le K$ where $T^+_K$ is accepted by~\eqref{eq:test}, and let $(m_{\mathrm{old}}, k_{\mathrm{old}})$ denote the parameters at $T^+_K$ (so $m_{\mathrm{old}} > d$ and $(m_{\mathrm{new}}, k_{\mathrm{new}}) = (m_{\mathrm{old}} - d, k_{\mathrm{old}} + s)$). Note that $A(T^+_K; M^*) \ge -L$ forces $m_{\mathrm{old}} a \le (2 + o(1))sL$ at every slice in $|\xi| \le K$.
+\begin{itemize}[nosep]
+\item In the prefix-only regime ($ng < U$ at $M^*$), crossing $ng = U$ from below between $M^*$ and any slice $M$ in $|\xi| \le K$ still leaves $ng(M) \le (1 + o(1))U$. If $m_{\mathrm{old}} a < 1.5sL$, factorial bounds give $A_{\mathrm{new}}(t; M) \ge (1/4 - o(1))m_{\mathrm{new}} sL$ directly at every slice $M$ in $|\xi| \le K$; otherwise ($m_{\mathrm{old}} a \ge 1.5sL$), stepping from $T^+_K$ to $t$ at $M^*$ gains at least $(1/2 - o(1))U$ in $A$ (as in Section~\ref{sec:thm1-proof}), while moving between slices in $|\xi| \le K$ alters $A$ at $t$ by at most $O(K m_{\mathrm{new}}^2 s^2 a/n + K m_{\mathrm{new}} P/(nR)) = O(K\beta U) + o(1) = o(U)$ (using Remark~\ref{rem:conventions} for connectivity). Thus $A(t; M) \ge (1/4 - o(1))\min\{m_{\mathrm{new}} sL, U\} \to +\infty$ uniformly on $|\xi| \le K$, and Theorem~\ref{thm:1}(b) yields $\Prob_M(h \ge t) = 1 - o(1)$ uniformly over $|\xi| \le K$.
+\item In the full-binding crossover ($U \le ng \le 3U$ at $M^*$), we have $n \asymp n_d$ and $\beta = O(R^{-2})$, so $K\beta U = o(1)$ and $Kng = O(KU) = o(J)$. Using the old counts at $M^*$, the full-score gain from $T^+_K$ to $t$ is $(dk_{\mathrm{old}} - sm_{\mathrm{old}} + ds)\ell(f) + O(P) = (1 + o(1))J$, while moving from $M^*$ to any slice $M$ in $|\xi| \le K$ changes $\widehat{F}$ by $O(Kng) = o(J)$, $V$ by $O(KVs^2/n) = o(1)$, and keeps $(1 - o(1))U \le ng(M) \le 4U$. If $m_{\mathrm{old}} a < 1.5sL$, then both penalties $C(A, V)$ vanish (since $V/m = n^{-1 + o(1)}$) and $A_{\mathrm{new}}(t; M) \ge (1/4 - o(1))m_{\mathrm{new}} sL$ directly at every slice in $|\xi| \le K$. Otherwise ($m_{\mathrm{old}} a \ge 1.5sL$), stepping down at $M^*$ raises $A$ by at least $(1/2 - o(1))U$ (so $A(t; M^*) \ge (1/2 - o(1))U - L$), gives $C_{\mathrm{new}} \le C_{\mathrm{old}} + o(J)$ explicitly, and moving to any slice $M$ in $|\xi| \le K$ alters $A$ by $|\Delta A| = O(K\beta U + K m_{\mathrm{new}} P/(nR)) = o(1)$ and hence alters $C$ by at most $\sqrt{2V|\Delta A|} + |\Delta V|/2 = o(J)$ (by \texttt{penalty\_modulus}, using $V \le O(sLJ)$). In both cases, uniformly over $|\xi| \le K$,
+\[
+A(t; M) \;\ge\; \frac{1}{10}\min\{m_{\mathrm{new}} sL,\, U\}, \qquad \widehat{F}(t; M) - C\bigl(A(t; M), V(t; M)\bigr) \;\ge\; \frac{1}{10} J.
+\]
+Invoking the Uniform Margin Lemma~\eqref{eq:uniform-margin} of Theorem~\ref{thm:1}(b) with fixed $c = 1/10$ yields $\Prob_M(h \ge t) = 1 - o(1)$ uniformly over $|\xi| \le K$.
+\end{itemize}
+Diagonalizing over $K \to \infty$ produces deterministic integers $a_n := T^+_{K(n)} - 1$ with $\Prob(h(G(n, p)) \in \{a_n, a_n + 1\}) \to 1$, completing the proof of Theorem~\ref{thm:2}(d).
+
+\subsection{Proof of Part (e): Crossover Slopes, Dominance Condition, and Width Bound}
+
+Write $\rho := u/n$. Differentiating the full log-moment $\widehat{F}$ with respect to $\xi$ at relevant roots in scale~$s$ (where $ma \le 3sL$, $ng \le 3U$, and either the prefix or full constraint binds; under only the crude bounds one retains additive connectivity error $O_p(s/R)$ and slice-correction error $O(P/n)$) gives
+\[
+\widehat{F}_\xi \;=\; \bigl(1 + o(1)\bigr) S\,\frac{u^2 a + 2uwf + w^2 g}{2n} \;=\; \bigl(1 + o(1)\bigr) S\,\frac{ng}{2}\Bigl(\rho^2 b^{2s + 1} + 2\rho(1 - \rho)b^{s + 1} + (1 - \rho)^2\Bigr).
+\]
+Notice that $w \sim n$ alone does \emph{not} imply $\widehat{F}_\xi \sim S ng/2$ (for instance at $n \sim n_s U$, $\rho \sim 1/U$ and $\rho^2 b^{2s+1} \to \infty$); the exact dominance condition is $\rho b^{s+1} = o(1)$. Wherever the full constraint binds ($ng \asymp s^2 L$, near $n/n_d \to 1$), we indeed have $\rho \le (1 + o(1))\beta = O(b^{-2s - 1})$, so $\rho b^{s + 1} = O(b^{-s}) = o(1)$ and $\widehat{F}_\xi = (1 + o(1))S ng/2$.
+
+On the active branch $0 < A < V/2$, put $G := \widehat{F} - C(A, V)$, $\lambda := \sqrt{V/(2A)} - 1 > 0$, and $\eta := \partial_V C = \frac{1}{2}(1 - \sqrt{2A/V}) \in (0, 1/2)$. Implicit differentiation of $G(\tilde{t}(\xi); \xi) = 0$ (using $\partial_A C = -\lambda$, formalized in \texttt{penalty\_hasDerivAt}) yields
+\[
+\frac{d\tilde{t}}{d\xi} \;=\; \frac{\widehat{F}_\xi + \lambda A_\xi - \eta V_\xi}{-\widehat{F}_t - \lambda A_t + \eta V_t}.
+\]
+Because $V = mwa f(1 - r)$, we have $V_\xi = O(Vs^2/n)$ and $V_t = O(dnaf)$, both negligible. On an active root, $A < V/2$ forces $m$ close to $m_*$ (since $A/m \asymp sL \gg V/m$ for small $m$ and the interior prefix surplus is macroscopic), so $\kappa = o(1)$ and $-A_t = (1 + o(1))U$. In the full-binding range, the dominant $t$-cost of $\widehat{F}$ is $(dk - sm)f \sim nf = J(1 + o(1))$ (all pure-class and digamma entropy terms are $O(U) = o(J)$). Both numerator terms and both denominator terms are positive, so relative errors stay $o(1)$ uniformly even as $\lambda \to \infty$, yielding
+\[
+\frac{d\tilde{t}}{d\xi} \;=\; \bigl(1 + o(1)\bigr) S\,\frac{ng/2 + \lambda\beta U}{J + \lambda U}.
+\]
+When $C = 0$ ($\lambda = 0$), this reduces to $S ng/(2J) \sim S/(2b^d)$ (\texttt{crossSlope\_zero}). In the full-binding region we have $\beta J < ng/2$ eventually, so with coefficients frozen the weighted-average slope formula is strictly decreasing in $\lambda$ and bounded between $\beta S$ and $S ng/(2J)$ (\texttt{crossSlope\_between}, \texttt{crossSlope\_antitone}). Across all three branches (prefix, active full, inactive full), the local slope is uniformly $O_p(\beta + b^{-d})$ per standard deviation of $e(G)$ (note that near $n = n_d - s^3$, the inactive full slope $S/(2b^d)$ exceeds the prefix width $\theta = O(\beta)$ by order $b^s$, so the uniform bound is $O_p(\beta + b^{-d})$, not $O(\theta)$). Moreover, at $A = V/2$ the derivatives of $C$ vanish and as $A \downarrow 0$ the active slope approaches the prefix slope smoothly: writing $y := \sqrt{A}$, the exact identity at the active root is $V/2 - \widehat{F} = \sqrt{2V}\,y - y^2$, and expanding $\widehat{F}$ back to the prefix root (where $D_0 := V/2 - \widehat{F}_{\mathrm{pref}}$) yields the leading local expansion $D_0 = \sqrt{2V}\,y + (J/U - 1)y^2 + o(\sqrt{V}\,y + (J/U)y^2)$ as the active root approaches the switch.
+
+Now consider any window $|\xi| \le K$ satisfying both $K(\beta + b^{-d}) = o(1)$ and $Ks^2 = o(n_d - n)$. Because $Ks^2 = o(n_d - n)$ and $(n_d - n)/s^2 \to \infty$, the pure size-$d$ score $B_d(n; \xi) = (1 + o(1))(n_d - n)L + O(Kd^2 L)$ (for $n_d - n = o(n_d)$, and $\Omega(nL)$ otherwise) stays strictly positive across $|\xi| \le K$. Thus the real threshold $\tilde{t}(M)$ remains above $n/d$ inside scale~$s$ throughout $|\xi| \le K$, and integrating the slope bound gives total variation $O_p(K(\beta + b^{-d})) = o(1)$. Because the acceptance test~\eqref{eq:test} uses tolerances $-L$ and $-J/L$ whereas $\tilde{t}(M)$ is defined at zero score, we verify the two-value bound for $T(M)$ directly. At $j_0 := \lfloor n/d\rfloor$, we have $B_d(n; \xi) - O(d^2 L) \to +\infty$ uniformly on $|\xi| \le K$ and $n b^{-(d+1)^2} \ll d^2 L$, so $j_0$ is accepted by~\eqref{eq:test} at every slice $M$ in $|\xi| \le K$, giving $T(M) \ge j_0$ throughout. Let $T^+ := \max_{|\xi| \le K} T(M)$, attained at some $M^*$ in $|\xi| \le K$. If $T^+ - 1 \le j_0$, then $j_0 \le T(M) \le T^+ \le j_0 + 1$ immediately. Otherwise $t := T^+ - 1 > j_0$ lies in scale~$s$ with $m_{\mathrm{old}} > d$: acceptance at $M^*$ already forces $m_{\mathrm{old}} a \le (2 + o(1))sL$ and $ng \le (2 + o(1))U$, so the crude bounds of~\eqref{eq:test} persist with room across $|\xi| \le K$. Because $K(\beta + b^{-d}) = o(1)$ implies $K = o(R)$ and $K\beta = o(1)$, the deterministic downward acceptance estimates of Section~\ref{sec:thm1-proof} and Part~(d) extend unchanged to growing~$K$ (no growing-window probability estimate is needed here), yielding strictly positive margins $\Omega(\min(m_{\mathrm{new}} sL, U))$ in $A$ and $(1/10)J$ in $\widehat{F} - C$ (when $ng(M^*) \ge U$) at every slice $M$ in $|\xi| \le K$. Moreover, if $ng(M^*) < U$ and moving from $M^*$ to a slice $M$ in $|\xi| \le K$ crosses $ng = U$ from below, then at $M$ we have $ng = (1 + o(1))U$, $w \sim n$, $B = (1/2 + o(1))nL$, and $mk\ell(f) + V + P = o(nL)$, so $\widehat{F} - C(A, V) \gg J$ and the full-score clause of~\eqref{eq:test} also holds. Hence $t = T^+ - 1$ is accepted at every slice in $|\xi| \le K$, proving $T(M) \in \{T^+ - 1, T^+\}$ throughout $|\xi| \le K$. (Equivalently, near binding inside scale~$s$, the $-L$ and $-J/L$ tolerances displace the relaxed real root of~\eqref{eq:test} from $\tilde{t}(M)$ by $O(L/U + 1/L) = o(1)$, leaving its span on $|\xi| \le K$ equal to $o(1)$, matching \texttt{two\_values\_of\_small\_slope}.)
+
+\subsection{Proof of Corollary~\ref{cor:thm2}}
+
+A run of $k$ consecutive integers corresponds under $\lfloor \tilde{t} + \theta Z\rfloor$ to a Gaussian interval of length $k/\theta$, maximized when centered around~$0$; hence $\Phi(k/(2\theta)) - \Phi(-k/(2\theta)) \ge 1 - \varepsilon - o(1)$, giving $k \ge 2\theta\Phi^{-1}(1 - \varepsilon/2) - o(1)$ (and for $k = 2$, $2\Phi(1/\theta) - 1 + o(1) < 1$). For the density of $\mathcal{W} := \bigcup_{s \ge s_0(p)}[n_s - \omega(n_s)s^2, \omega(n_s)n_s]$ with $\ln\omega(n) = o(\sqrt{\ln n})$, the logarithmic measure near scale~$s$ is $\ln\omega(n_s) + O(1) = o(s)$, summing over the $O(\sqrt{\ln X})$ scales up to $X$ to $o(\ln X)$, so $\mathcal{W}$ has logarithmic density~$0$; evaluating at $X_s := \lfloor \omega(n_s)n_s\rfloor$ gives $|\mathcal{W} \cap [1, X_s]|/X_s \to 1$, so $\mathcal{W}$ has upper natural density~$1$.
+
+To establish the parenthetical one-point and lower-density claims directly, retain on each scale~$s$ the subinterval $n_s(\ln n_s) \le n \le n_d/2$. This loses only $O(\ln s) = o(s)$ logarithmic length per scale (negligible in logarithmic density). On this retained range we have $\beta = O(1/L)$, $ng \le (1 + o(1))U$, and the zero-score prefix center $t_c(n) := (n + m_*(n))/d$ satisfies $t_c'(n) = (1 + o(1))/d$ by the derivative calculation of Section~\ref{sec:thm1-proof}. Discard further all integers with $\operatorname{dist}(t_c(n), \mathbb{Z}) \le L^{-1/4}$. On each dyadic interval of length~$X$, inversion gives at most $O(X L^{-1/4} + d)$ discarded integers, which is negligible in both natural and logarithmic density. For every retained integer~$n$, at the two adjacent integers $\lfloor t_c(n)\rfloor$ and $\lfloor t_c(n)\rfloor + 1$ the opposite prefix margins are $\gtrsim U L^{-1/4}$, dominating the slice shift $O_K(\beta U) = O_K(U/L)$ across every fixed slice window $|\xi| \le K$. Applying Theorem~\ref{thm:1}(b) uniformly on $|\xi| \le K$ and then letting $K \to \infty$ gives $\Prob(h(G(n, p)) = \lfloor t_c(n)\rfloor) \to 1$ along the retained set, which has logarithmic density~$1$ and upper natural density~$1$ (verified by ending at $\lfloor n_d/2\rfloor$). Conversely, any set along which $h(G(n, p))$ is two-point concentrated must eventually omit every fixed interval $[n_s, C n_s]$ ($C > 1$) by Theorem~\ref{thm:2}(d), so its proportion up to $\lfloor C n_s\rfloor$ is at most $1/C + o(1)$; letting $C \to \infty$ proves lower natural density~$0$.
+
+% =====================================================================
+\section{Proof of Theorem~\ref{thm:3}: Sparse Concentration and Critical Boundary}
+\label{sec:thm3-proof}
+% =====================================================================
+
+\subsection{All-Sequence Two-Point Concentration (Part (a))}
+
+Assume $p \to 0$ with $\sqrt{qL}/\ln L \to \infty$ and put $K = p^{-1/4} \to \infty$. By Chebyshev's inequality, $e(G(n, p))$ lies between $N p_-$ and $N p_+$ whp. By~\eqref{eq:density-change} and Section~\ref{sec:thm1-proof}, applying Proposition~\ref{prop:exclusion} at $(p_+, T(p_+) + 1)$ gives $\Prob(h(G(n, Np_+)) \ge T(p_+) + 1) = o(1)$, while applying the lower-bound closing argument at $(p_-, T(p_+) - 1)$ gives $\Prob(h(G(n, Np_-)) \ge T(p_+) - 1) = 1 - o(1)$. Because $\{h \ge t\}$ is increasing in edges, coupling $G(n, p)$ via the uniform random edge ordering transfers both bounds directly to $G(n, p)$, proving $\Prob(h(G(n, p)) \in \{T(p_+) - 1, T(p_+)\}) \to 1$.
+
+\subsection{Natural-Density-\texorpdfstring{$1$}{1} One-Point Concentration (Part (b))}
+
+Take $p = cL^{-C}$ ($c > 0$, $0 < C < 1$) or $p = 1/\ln L$ (setting $C := 0$ in the latter case). Set $K_j := n e^{-q j^2}/(2j^2 L)$ and pick~$s$ with $K_s \ge 1 > K_{s+1}$, which lies in the candidate band since $qs \gg \ln L$. Fix $\delta \in (0, 1/4)$ and discard integers with $K_s < 1 + \delta$ or $K_d > 1 - \delta$. Near the relevant indices, the logarithmic $n$-derivative of $K_j$ is $1 - 1/L - n q' j^2 = 1 + C + o(1)$, and consecutive $K_j$ are separated by an unbounded factor, so at most two values of~$s$ occur on each dyadic interval $[X, 2X]$ and the discarded set has size $O(\delta X + 1)$.
+
+On the retained integers, solve $A(n, m_*) = 0$ at the original density~$p$ via Gamma interpolation. Testing at $(2 \pm \varepsilon)sL/a$ shows uniformly that
+\[
+m_* \sim \frac{2sL}{a}, \qquad \beta = \frac{sm_*}{n} = \frac{1 + o(1)}{K_s} \le 1 - c_\delta, \qquad A_m = -(1 + o(1))sL,
+\]
+because $w \ge c_\delta n$ implies $\partial_m \ln P_0 = s\ln w - \ln(s!) - \ln m + o(1) = (1 + o(1))sL$ against adjacency derivative $(2 + o(1))sL$. Holding $m$ fixed and differentiating in~$n$ (including the density law $q(n)$) gives
+\[
+A_n \;=\; -\ln(1 - \beta) + \binom{m_*}{2}\frac{a}{1 - a}s^2 q'(n) + o(1) \;=\; -C\beta L + o(L),
+\]
+using $nq' s^2 = -C + o(1)$ and $\binom{m_*}{2}a \sim \beta nL$ (with connectivity $O(P/R)$ and edge-correction derivative $O(P/n)$). Hence $s m_*'(n) = -C\beta + o(1)$, so the real center $t_c(n) := (n + m_*(n))/d$ satisfies $t_c'(n) = (1 + o(1))/d$. For any fixed $\gamma > 0$, the inverse image of integers within distance~$\gamma$ has fraction $O(\gamma) + O(d/X)$ on $[X, 2X]$. Outside this further deletion, $t := \lfloor t_c\rfloor$ and $t + 1$ share the same block sizes and have opposite prefix margins of magnitude at least $(\gamma - o(1))dsL$ at both edge-count endpoints $p_-, p_+$ (and likewise for $G(n, M)$ with $M = pN + o(n)$, since shifting $M$ by $y = o(n)$ moves $A$ by $(2 + o(1))\beta s^2 L y/n = o(s^2 L)$). Moreover, $w \ge c_\delta n$ and $ng \le 2(1 - \delta)d^2 L$ give $B - mk\ell(f) \ge (\delta - o(1))wL$, and the proof of Proposition~\ref{prop:extension} (eq.~\eqref{eq:ext-exp}) and Corollary~\ref{cor:slice-ext} holds unchanged whenever $w \ge c_\delta n$ and $N' \asymp n^2$. Proposition~\ref{prop:exclusion} excludes $t + 1$ and Proposition~\ref{prop:prefix-exist} plus Corollary~\ref{cor:slice-ext} realize~$t$. Letting $\delta, \gamma \to 0$ diagonally across successive dyadic intervals (waiting at each pair until the uniform failure probability falls below $\delta + \gamma$) yields a set of natural density~$1$ with one-point concentration.
+
+\subsection{Critical Boundary Counterexample at \texorpdfstring{$p = 1/n$}{p = 1/n} (Part (c))}
+
+We prove that at $p = 1/n$, each of $\{h = 3\}$, $\{h = 4\}$, and $\{h = 5\}$ has strictly positive limiting lower probability. First, $e(G(n, 1/n))$ has mean $(n - 1)/2$ and variance asymptotic to $n/2$, so $|M - n/2| \le \sqrt{n}\ln n$ holds whp. On every such slice, the critical window parameter $\mu := (2M - n)n^{-2/3}$ satisfies $\mu = o(1)$ uniformly.
+
+By Janson, Knuth, \L uczak, and Pittel~\cite[Theorem~7, eq.~(15.1), \S 15]{JKLP1993}, for any fixed cubic multigraph~$M_0$ of excess~$r$ (deficiency~$0$), the probability in $G(n, M)$ that the reduced kernel of the complex part is isomorphic to~$M_0$ converges uniformly over $\mu = o(1)$ to a strictly positive sum over distinct labelings of
+\[
+\frac{\kappa(M_0)}{(2r)!}\sqrt{2\pi}\,A\Bigl(3r + \frac{1}{2},\, 0\Bigr) \;>\; 0, \qquad A\Bigl(3r + \frac{1}{2},\, 0\Bigr) \;=\; \frac{3^{-r - 1/2}}{\Gamma(r + 1/2)},
+\]
+where $\kappa(M_0) > 0$ is the JKLP compensation factor; the empty kernel ($r = 0$, no complex components) has limiting weight $\sqrt{2/3} > 0$. By the worst-sequence transfer over $|M - n/2| \le \sqrt{n}\ln n$, the identical positive lower limits hold in $G(n, 1/n)$.
+
+Observe that attaching trees to a component or subdividing edges preserves the existence of any $K_t$-minor with $t \ge 4$: a leaf cannot be a singleton branch set of a $K_t$-model ($t \ge 4$) and can be trimmed from any larger branch set without breaking connectivity or inter-block adjacencies; likewise a degree-$2$ subdivision vertex cannot be a singleton branch set, so smoothing preserves any $K_t$-model ($t \ge 4$), while the reverse inclusion holds by edge contraction. We obtain three disjoint positive-probability events:
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+\item \emph{$h = 3$.} When the kernel is empty (limiting probability $\sqrt{2/3}$), every component is a tree or unicyclic, so $h(G) \le 3$. By Martin and Yeo~\cite[Lemma~2.10, eq.~(2.7); preprint Lemma~20, eq.~(19)]{MartinYeo2018}, the probability that $G(n, 1/n)$ is a forest is $\Theta(n^{-1/6}) \to 0$. Subtracting the vanishing forest probability yields $\liminf_{n \to \infty} \Prob(h(G(n, 1/n)) = 3) \ge \sqrt{2/3} > 0$.
+\item \emph{$h = 4$.} When the kernel is $K_4$ ($r = 2$), the complex part contracts to $K_4$ (giving $h \ge 4$) and has no $K_5$ minor (cycle rank~$3 < 6$), so $h(G) = 4$ with strictly positive $\liminf$ probability.
+\item \emph{$h = 5$.} Split each vertex of $K_5$ into an adjacent pair of twin vertices, assigning two of the four original incidences to each twin. This yields a connected cubic simple graph $Q_{10}$ on $10$ vertices and $15$ edges ($r = 5$): contracting the five twin edges produces $K_5$ (so $h \ge 5$), while its cycle rank is $15 - 10 + 1 = 6 < 10 = \text{cycle rank}(K_6)$, and cycle rank is monotone non-increasing under minors (including vertex deletion), so $Q_{10}$ has no $K_6$ minor. Thus the kernel event $Q_{10}$ yields $h(G) = 5$ with strictly positive $\liminf$ probability.
+\end{enumerate}
+Since three distinct integers each carry strictly positive $\liminf$ probability, no two integers suffice.
+
+% =====================================================================
+\section{Proof of Theorem~\ref{thm:4}: Dense Regimes and Continuous Karp--Sipser Window}
+\label{sec:thm4-proof}
+% =====================================================================
+
+\subsection{Power-Law Staircase for \texorpdfstring{$\beta \neq 1$}{beta != 1} (Part (a))}
+
+Let $1 - p = n^{-\beta}$ with fixed $\beta > 0$, $\beta \neq 1$, and $s := \lceil \beta^{-1/2}\rceil$.
+
+\emph{Upper bound ($s \ge 2$).} Fix $\varepsilon > 0$ and take $t \ge (1/s + \varepsilon)n$. Every $K_t$-model has at least $(st - n)/(s - 1) \ge cn$ branch sets of size at most $s - 1$. For any fixed vertex assignment (allowing unused vertices), the pairwise inter-block adjacency events among these small branch sets are mutually independent and each fails with probability at least $n^{-\beta(s - 1)^2}$. Hence the joint probability is at most $\exp(-c' n^{2 - \beta(s - 1)^2})$. Since $\beta(s - 1)^2 < 1$ by definition of~$s$, this beats all $(t + 1)^n \le \exp(O(n\ln n))$ vertex assignments.
+
+\emph{Lower bound ($\beta > 1$, so $s = 1$).} The complement $\overline{G} \sim G(n, n^{-\beta})$ has $O_{\Prob}(n^{2 - \beta}) = o_{\Prob}(n)$ edges; deleting one endpoint of each leaves $n - o_{\Prob}(n)$ pairwise adjacent singleton vertices, so $h(G) \ge n - o_{\Prob}(n)$.
+
+\emph{Lower bound ($s \ge 2$, $\beta s^2 > 1$).} Fix an arbitrary collection of $\lfloor n/s\rfloor$ pairwise disjoint subsets of $[n]$ of size~$s$ (leaving $n \bmod s$ vertices unused). The expected number of non-adjacent pairs of sets is $O(n^{2 - \beta s^2}) = o(n)$, and a fixed $s$-set is disconnected with probability at most $\sum_{j=1}^{\lfloor s/2\rfloor}\binom{s}{j}n^{-\beta j(s - j)} = o(1)$, so $o_{\Prob}(n)$ sets are disconnected. Deleting one set per defect yields $h(G) \ge (1/s - o_{\Prob}(1))n$.
+
+\emph{Lower bound ($s \ge 2$, equality case $\beta s^2 = 1$).} Fix $\varepsilon \in (0, 1/4)$ and put $r := \lceil \varepsilon n\rceil$ and $\mu := r n^{-1/s} \gg \ln n$. We prove that whp, simultaneously for \emph{every} subset $R \subseteq [n]$ of size~$r$ and \emph{every} family $\calB$ of at most $n/s$ pairwise disjoint $s$-subsets of $[n] \setminus R$, there exists a connected $s$-subset $S \subseteq R$ adjacent in $G$ to every $B \in \calB$. Greedy selection starting from $\calB = \emptyset$ then produces at least $(n - r)/s = (1 - \varepsilon)n/s - O(1)$ pairwise adjacent connected $s$-sets; letting $\varepsilon \downarrow 0$ finishes Part~(a).
+
+For a fixed $R$ and any $s$-set $B \subseteq [n] \setminus R$, let $M_B$ be the set of vertices in $R$ with no edge to~$B$, and set $X_B := |M_B| \sim \Bin(r, n^{-1/s})$ (independent over disjoint $B$'s). An $s$-set $S \subseteq R$ fails to be adjacent to $B$ precisely when $S \subseteq M_B$. We establish three uniform global events before running the greedy loop (so no conditioning on a random~$R$ is needed):
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+\item \emph{Global maximum.} For a single $s$-set $B$, its non-neighbor count in all of $[n] \setminus B$ has mean at most $n^{1 - 1/s}$, so Chernoff and a union bound over at most $n^s$ choices of $B$ give $X_B \le n/\sqrt{\ln n}$ uniformly for all $B$ and $R$ whp.
+\item \emph{Middle band.} Fix $\delta \in (0, 1/4)$. The probability that some $R$ ($|R| = r$) and some collection of $\lceil \delta n\rceil$ disjoint $s$-sets $B \subseteq [n] \setminus R$ all have $X_B \ge (1 + \delta)\mu$ is at most
+\[
+2^n n^{s\lceil \delta n\rceil}\exp\bigl(-c_\delta \lceil \delta n\rceil \mu\bigr) \;=\; o(1),
+\]
+counting only $R$ and the offending witness blocks (since $\mu \gg \ln n$).
+\item \emph{Dyadic upper tail.} For dyadic $y = 2^j \ge 2$ and any integer $k \ge 1$, Chernoff's bound gives $\Prob(X_B \ge y\mu) \le \exp(-c y\mu \ln y)$ (from $y\ln y - y + 1$). Counting $R$ and only the $k$ offending witness blocks gives union cost at most $2^n n^{sk}\exp(-c k y\mu \ln y)$. Summing over all $(k, y)$ with $k y\mu\ln y > Cn$ (for a sufficiently large constant~$C$) gives $o(1)$. Hence whp, for every $(R, \calB)$, the number $k_y$ of blocks $B \in \calB$ with $X_B \in [y\mu, 2y\mu)$ satisfies $k_y y\mu \ln y \le Cn$.
+\end{enumerate}
+On these events, for every $(R, \calB)$: the at most $n/s$ typical blocks ($X_B < (1 + \delta)\mu$) contribute at most $\frac{n}{s}\binom{(1 + \delta)\mu}{s} \le \bigl(\frac{(1 + \delta)^s}{s} + o(1)\bigr)\binom{r}{s}$ to $\sum_{B \in \calB}\binom{X_B}{s}$; the at most $\delta n$ blocks in $[(1 + \delta)\mu, 2\mu)$ contribute $O_s(\delta)\binom{r}{s}$; and the dyadic blocks ($y \ge 2$, $y\mu \le n/\sqrt{\ln n}$) contribute at most
+\[
+O_s\Bigl(n \sum_y (y\mu)^{s - 1}\Bigr) \;=\; O_s\Bigl(n\bigl(n/\sqrt{\ln n}\bigr)^{s - 1}\Bigr) \;=\; o(n^s) \;=\; o\!\left(\binom{r}{s}\right),
+\]
+a geometric sum since $s \ge 2$. Since $1/s \le 1/2$, choosing $\delta = \delta(s) > 0$ small ensures $\sum_{B \in \calB}\binom{X_B}{s} \le \frac{3}{4}\binom{r}{s}$. Finally, the expected total number of disconnected $s$-sets in all of $[n]$ is $o(n^s)$, so by Markov's inequality only $o_{\Prob}(n^s)$ disconnected $s$-sets exist globally, leaving a positive fraction of connected $s$-sets in every $R$ adjacent to all of $\calB$.
+
+\subsection{Unconditional Pairing Proof for \texorpdfstring{$1 - p = c/n$}{1 - p = c/n} and \texorpdfstring{$\beta = 1$}{beta = 1} (Parts (b) and (c))}
+
+Fix $c > 0$ and let $H := \overline{G} \sim G(n, c/n)$.
+
+\emph{Upper bound.} In any $K_t$-model of $G = \overline{H}$ with $a$ singleton branch sets and $b$ branch sets of size $\ge 2$, the singletons form an independent set in $H$ (so $a \le \alpha(H)$) and $a + 2b \le n$, whence $2(a + b) \le n + \alpha(H)$ (formalized in \texttt{RemCrossoverAndDense.lean}, \texttt{block\_count}). Thus $h(G) \le \lfloor (n + \alpha(H))/2\rfloor$ deterministically.
+
+\emph{Lower bound (unconditional random pairing).} Reveal the entire complement $H$ first, and fix an arbitrary maximum independent set $I$ of $H$ ($|I| = \alpha(H)$). Set $U' := V(H) \setminus I$, $k := |U'|$, and $m := k + (k \bmod 2)$. Add a dummy vertex if $k$ is odd, sample a uniformly random perfect matching $M$ on the $m$ vertices (independent of $H$), and discard the dummy's partner if $k$ is odd. This produces $\lfloor k/2\rfloor$ pairs of vertices in $U'$. Keep all vertices of $I$ as singleton branch sets and the pairs of $M$ as $2$-vertex branch sets, deleting one offending pair from $M$ for each defect witness below (for a type-(iii) four-cycle witness, deleting either of its two opposite pairs removes the defect):
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+\item $uv \in E(H)$ (the pair is disconnected in $G$);
+\item some $w \in I$ is adjacent in $H$ to both $u$ and $v$ (non-adjacent to singleton~$w$ in $G$; counted as a wedge centered at $w \in I$ even if $uv \in E(H)$);
+\item another pair $\{u', v'\} \in M$ forms a $K_{2, 2}$ in $H$ with $\{u, v\}$ (a non-induced $C_4$ in $H[U']$ whose two opposite vertex pairs are $\{u, v\}$ and $\{u', v'\}$).
+\end{enumerate}
+Conditioned on $(H, I)$, a prescribed pair occurs in $M$ with probability $1/(m - 1)$ and two disjoint prescribed pairs occur with probability $1/((m - 1)(m - 3))$ (zero if $m \le 3$). Hence the conditional expected number of defect witnesses given $(H, I)$ is
+\[
+\Exp\bigl[W_{\mathrm{def}} \mid H, I\bigr] \;=\; \frac{e(H[U'])}{m - 1} + \frac{\sum_{w \in I}\binom{d_{U'}(w)}{2}}{m - 1} + \frac{\#C_4(H[U'])}{(m - 1)(m - 3)}.
+\]
+
+To control the random denominator $m \ge k = n - \alpha(H)$, choose a fixed $\eta = \eta(c) \in (0, 1/2)$ small enough that the binary entropy $H_2(\eta) := -\eta\ln\eta - (1 - \eta)\ln(1 - \eta) < c(1 - \eta)^2/2$. A union bound over independent sets of size $\lceil (1 - \eta)n\rceil$ gives
+\[
+\Prob(k < \eta n) \;\le\; \binom{n}{\lceil (1 - \eta)n\rceil}\Bigl(1 - \frac{c}{n}\Bigr)^{\binom{\lceil (1 - \eta)n\rceil}{2}} \;\le\; \exp\bigl(-\Omega_c(n)\bigr).
+\]
+On the exceptional event $\{k < \eta n\}$, the defect witness count is trivially at most $O(n^4)$, contributing $o(1)$ to the unconditional expectation. On $\{k \ge \eta n\}$, upper-bounding each numerator by the corresponding global count in the \emph{entire} graph $H$ (requiring no conditioning on $I$!) gives
+\[
+\Exp\bigl[W_{\mathrm{def}}\bigr] \;\le\; \frac{\Exp[e(H)]}{\eta n - 1} + \frac{\Exp[\#\text{wedges}(H)]}{\eta n - 1} + \frac{\Exp[\#C_4(H)]}{(\eta n - 1)(\eta n - 3)} + o(1).
+\]
+In $H \sim G(n, c/n)$, the three unconditional expectations are $\binom{n}{2}\frac{c}{n} = O_c(n)$, $n\binom{n - 1}{2}(\frac{c}{n})^2 = O_c(n)$, and $\frac{(n)_4}{8}(\frac{c}{n})^4 = O_c(1)$ (and note also that $\#\text{wedges}(H)$ has variance $O_c(n)$, since disjoint wedges are independent and $O(n^4)$ ordered pairs sharing an edge have probability $(c/n)^3$). Dividing by the denominators gives $\Exp[W_{\mathrm{def}}] = O_c(1) + O_c(1) + O_c(n^{-2}) + o(1) = O_c(1)$. Discarding one offending pair per defect witness loses at most $W_{\mathrm{def}}$ branch sets, proving~\eqref{eq:pairing-gap} with bounded expectation for every fixed $c > 0$.
+
+\emph{Limiting curve and Karp--Sipser evaluation.} By Bayati, Gamarnik, and Tetali~\cite[\S 2 and Theorem~1]{BayatiGamarnikTetali2013}, the independence ratio of the uniform fixed-edge-count model with $\lfloor (c/2)n\rfloor$ edges converges in probability to a deterministic limit $\alpha_c$. In the ordered sampling model, loops and parallel edges cost $O_{\Prob}(1)$ edits, and in the uniform edge ordering the simple fixed-count model and $G(n, c/n)$ differ by $O_{\Prob}(\sqrt{n})$ edges; since each edge edit changes $\alpha(H)$ by at most~$1$, $\alpha(G(n, c/n))/n \xrightarrow{\Prob} \alpha_c$. Adding edges in the monotone coupling gives $0 \le \alpha_c - \alpha_{c'} \le (c' - c)/2$ for $c' > c$ (continuity), while isolated-edge components at density $c'/n$ whose edge was absent at $c/n$ have expected density $\to (c' - c)e^{-2c'}/2 > 0$ and each lowers $\alpha$ by~$1$ (strict decrease). As $c \to 0^+$, edge deletion gives $\alpha_c \to 1$; as $c \to \infty$, a first-moment bound over independent sets gives $\alpha_c \to 0$.
+
+For $0 < c \le e$, apply Karp--Sipser leaf removal~\cite{KarpSipser1981} as recorded in Gamarnik, Nowicki, and \'{S}wirszcz~\cite[Theorem~1]{GamarnikNowickiSwirszcz2006}: for any leaf $v$ with neighbor~$u$, every maximum matching can be exchanged to contain $uv$ and every minimum vertex cover can be exchanged to contain $u$ rather than $v$, so deleting $\{u, v\}$ lowers both the matching number $\nu(H)$ and minimum vertex cover $\tau(H)$ by~$1$, while isolated vertices affect neither. For $c < e$, Theorem~1 of~\cite{GamarnikNowickiSwirszcz2006} gives both the sublinear core residual $o_{\Prob}(n)$ (so $\tau(H) - \nu(H) = o_{\Prob}(n)$) and the normalized expectation limit $\Exp[\nu(H)]/n \to 1 - \gamma_c - c\gamma_c^2/2$ (where the two Karp--Sipser fixed points coincide at $\gamma_c e^{c\gamma_c} = 1$). Because revealing the independent forward adjacency rows of $H \sim G(n, c/n)$ one vertex at a time alters $\nu(H)$ by at most~$1$ per row, Azuma's bounded-differences inequality upgrades the expectation limit directly to convergence in probability $\nu(H)/n \xrightarrow{\Prob} 1 - \gamma_c - c\gamma_c^2/2$, whence $\alpha(H)/n = 1 - \tau(H)/n = 1 - \nu(H)/n + o_{\Prob}(1) \xrightarrow{\Prob} \gamma_c + c\gamma_c^2/2$. Continuity extends the formula to $c = e$. Setting $c = 1$ yields Part~(b), with $(1 + \gamma + \gamma^2/2)/2 = 0.863984523169\dots$ (uniqueness and rational enclosure $0.8639 < (1 + \gamma + \gamma^2/2)/2 < 0.8641$ are machine-checked in \texttt{RemCrossoverAndDense.lean}).
+
+% =====================================================================
+\section{Computational Verification, Lean 4.37.0 Library, and Disclosure}
+\label{sec:verification}
+% =====================================================================
+
+\subsection{Standalone Python Verification Suite}
+
+The standalone deterministic verification suite in \texttt{verify/} (executed via \texttt{./verify\_all.sh --python-only} under \texttt{python3 -B -W error} with zero warnings) tests all four main theorems across five independent scripts:
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+\item \nolinkurl{verify_core_identities.py}: Exhaustive brute-force verification over all $2^{15} = 32{,}768$ graphs on $6$ vertices (exact negative association, non-vacuous decoupling, pivotal identity), non-equitable deficit penalties, Stage-2 double cancellations, 2D Regime~B barriers, and staircase sign-change checks.
+\item \nolinkurl{verify_thm1_crossover.py}: High-precision \texttt{Decimal} Stirling and exact connectivity checks of the test~\eqref{eq:test} at simultaneous crossings ($p = 0.3, 0.5, 0.9$ and $s = 8, 16, 24, 32, 48$), verifying $V/(2J) \to sL$, shift-to-$V/(2J)$ convergence to~$1$, log-MGF~\eqref{eq:X-mgf} agreement below $10^{-28}$, and the $\widehat{F}$ versus $F$ cap sign at $(p, s) = (0.5, 16)$.
+\item \nolinkurl{verify_thm2_binomial_law.py}: High-precision checks of Theorem~\ref{thm:2}(b)--(e) across jump windows ($x = -4, -1, 0, 1, 6$), prefix-binding regimes ($\kappa, c$), and crossover points ($A/V = 0.02, 0.1, 0.25, 0.4, 0.5$), confirming the slope table, the counterexample where $\rho^2 b^{2s+1} \to \infty$ for $\rho b^{s+1} \not\to 0$, and the $O_p(\beta + b^{-d})$ width bound.
+\item \nolinkurl{verify_thm3_sparse_and_critical.py}: Verifies the Theorem~\ref{thm:3}(b) sparse derivatives $nq's^2 \to -C$ and $t_c'(n) \sim 1/d$, runs finite $G(n, 1/n)$ trials confirming the $\Theta(n^{-1/6})$ forest decay and positive rates for $h = 3$ and $h \ge 4$, and certifies the cycle rank of the $10$-vertex cubic $K_5$-minor witness $Q_{10}$.
+\item \nolinkurl{verify_thm4_dense_window.py}: Checks Theorem~\ref{thm:4}(a)--(c), including greedy $K_t$-minor construction at $\beta = 1/4$ ($s = 2$) approaching $1/2$, Karp--Sipser leaf removal with random pairing at $c = 0.25, 1, 2, 2.6$ matching $(1 + \gamma_c + c\gamma_c^2/2)/2$ with $O(1)$ defects, and exact maximum-independent-set conditional pairing at $c = 12$.
+\end{enumerate}
+
+\subsection{Lean 4.37.0 Library (Explicit Scope)}
+
+All asymptotic random-graph arguments in Sections~\ref{sec:prob-tools}--\ref{sec:thm4-proof} (including the probability spaces $G(n, M)$ and $G(n, p)$, clique minors, Stirling and Edgeworth expansions, second-moment sums, Karp--Sipser's theorem, and Theorems~\ref{thm:1}--\ref{thm:4} themselves) are proved on paper, not in Lean. The accompanying standalone Lean~4.37.0 library \texttt{lean/} (\texttt{HadwigerGnp}) machine-checks the \emph{finite combinatorial, negative-association, scalar-algebraic, convexity, and one-dimensional Gaussian measure components} across six core modules (Table~\ref{tab:lean-ledger}).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\caption{File, line, and declaration ledger for \texttt{lean/} (Lean~4.37.0 + Mathlib v4.37.0). All 9 built proof-side modules pass 5-gate verification (\texttt{lean/verify\_all.sh}): zero \texttt{sorry}, zero warnings under \texttt{lake build --wfail}, 9/9 modules replayed by \texttt{leanchecker -v}, 135/135 audited declarations and 425/425 swept project constants (50,246 reachable constants) depending strictly on \texttt{[propext, Classical.choice, Quot.sound]}, and 26/26 theorem types + 33/33 definitions matched with 0 mismatches by \texttt{KernelCompare.lean}.}
+\label{tab:lean-ledger}
+\begin{tabular}{@{}lrrr>{\raggedright\arraybackslash}p{0.39\textwidth}@{}}
+\toprule
+File & Lines & Core & Palomar & Scope / Pillar coverage \\
+\midrule
+\texttt{HadwigerGnp/BlockNegativeAssociation.lean} & 781 & 15 & 6 & Block NA, Prop.~P7, multi-block \& log-ratio bounds \\
+\texttt{HadwigerGnp/DecouplingAndPivotal.lean} & 523 & 12 & 5 & Overlap decoupling, pivotal double-counting, extension \\
+\texttt{HadwigerGnp/NonEquitableDeficit.lean} & 546 & 14 & 5 & Deficit identity~\eqref{eq:deficit}, $k_d \ge k - 2D_+$, gap $d \le s^2 - s$ \\
+\texttt{HadwigerGnp/V1PolynomialAndC2.lean} & 447 & 16 & 5 & $V_1 \le 0$, Stage-2 double cancellations, pivotal bounds \\
+\texttt{HadwigerGnp/RegimeBAndGaussianScale.lean} & 478 & 14 & 5 & 2D Regime~B identity, $\sigma_{\mathrm{edge}}$, $\Phi$ two-point max \\
+\texttt{HadwigerGnp/RemCrossoverAndDense.lean} & 454 & 38 & -- & $-x/2$ poly, $C(A, V)$ variational/convex/deriv/modulus, capped corners, $\gamma e^\gamma = 1$, $0.8639 < \text{const} < 0.8641$, block count, slopes, clipped rounded Gaussian \\
+\texttt{HadwigerGnp.lean} & 42 & -- & -- & Root import module \\
+\texttt{PalomarSolution.lean} & 350 & -- & 26 & Pure term-mode verbatim forwarding wrappers \\
+\texttt{Audit.lean} & 300 & -- & -- & \texttt{\#check} + \texttt{\#print axioms} (135 audited decls) \\
+\midrule
+\textbf{Built subtotal (9 modules, 0 \texttt{sorry})} & \textbf{3,921} & \textbf{109} & \textbf{26} & \textbf{135/135 audited; 9/9 replayed; 425 constants swept} \\
+\texttt{PalomarChallenge.lean} (stub) & 370 & -- & (26) & Mathlib-only statement stub (26 intentional \texttt{sorry}s) \\
+\texttt{tools/AxiomSweep.lean}, \texttt{KernelCompare.lean} & 158 & -- & -- & Standalone kernel audit runners (Gates 4 and 5) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\subsection*{Methodological Disclosure}
+
+James Kurz set the mathematical goals and directed the research. AI systems contributed substantially to proof exploration, exposition, verification scripts, and Lean code. The author has not checked every line of every written proof by hand, and the manuscript has not yet undergone external human peer review. The Lean~4.37.0 library machine-checks the finite combinatorial, scalar-algebraic, and one-dimensional Gaussian components listed in Table~\ref{tab:lean-ledger}, while the asymptotic random-graph theorems (Theorems~\ref{thm:1}--\ref{thm:4}) are proved on paper and supported by the Python verification scripts in \texttt{verify/}. Corrections and comments are welcome at \texttt{james.kurz@gmail.com}.
+
+% =====================================================================
+\begin{thebibliography}{99}\raggedright
+
+\bibitem{AlonKrivelevich1997}
+N.~Alon and M.~Krivelevich,
+The concentration of the chromatic number of random graphs,
+\emph{Combinatorica} \textbf{17} (1997), no.~3, 303--313.
+
+\bibitem{AxenovichSteiner2026}
+M.~Axenovich and R.~Steiner,
+A note on Ramsey numbers for minors,
+preprint (March 2026), \href{https://arxiv.org/abs/2603.10510}{arXiv:2603.10510}.
+
+\bibitem{BayatiGamarnikTetali2013}
+M.~Bayati, D.~Gamarnik, and P.~Tetali,
+Combinatorial approach to the interpolation method and scaling limits in sparse random graphs,
+\emph{Ann.\ Probab.} \textbf{41} (2013), no.~6, 4080--4115
+(doi:\href{https://doi.org/10.1214/12-AOP816}{10.1214/12-AOP816},
+preprint \href{https://arxiv.org/abs/0912.2444}{arXiv:0912.2444}).
+
+\bibitem{BohmanHofstad2024a}
+T.~Bohman and J.~Hofstad,
+Two-point concentration of the independence number of the random graph,
+\emph{Forum Math.\ Sigma} \textbf{12} (2024), Paper No.~e24
+(preprint \href{https://arxiv.org/abs/2208.00117}{arXiv:2208.00117}).
+
+\bibitem{BohmanHofstad2024b}
+T.~Bohman and J.~Hofstad,
+A note on two-point concentration of the independence number of $G_{n, m}$,
+preprint (October 2024), \href{https://arxiv.org/abs/2410.05420}{arXiv:2410.05420}.
+
+\bibitem{BollobasCatlinErdos1980}
+B.~Bollob\'as, P.~A.~Catlin, and P.~Erd\H{o}s,
+Hadwiger's conjecture is true for almost every graph,
+\emph{European J.\ Combin.} \textbf{1} (1980), no.~3, 195--199.
+
+\bibitem{BucicFoxSudakov2022}
+M.~Buci\'c, J.~Fox, and B.~Sudakov,
+Clique minors in graphs with a forbidden subgraph,
+\emph{Random Structures Algorithms} \textbf{60} (2022), no.~3, 327--338
+(doi:\href{https://doi.org/10.1002/rsa.21038}{10.1002/rsa.21038},
+preprint \href{https://arxiv.org/abs/2002.11100}{arXiv:2002.11100}).
+
+\bibitem{FountoulakisKuhnOsthus2008}
+N.~Fountoulakis, D.~K\"uhn, and D.~Osthus,
+The order of the largest complete minor in a random graph,
+\emph{Random Structures Algorithms} \textbf{33} (2008), no.~2, 127--141
+(preprint \href{https://arxiv.org/abs/0705.0325}{arXiv:0705.0325}).
+
+\bibitem{GamarnikNowickiSwirszcz2006}
+D.~Gamarnik, T.~Nowicki, and G.~Swirszcz,
+Maximum weight independent sets and matchings in sparse random graphs.\ Exact results using the local weak convergence method,
+\emph{Random Structures Algorithms} \textbf{28} (2006), no.~1, 76--106
+(preprint \href{https://arxiv.org/abs/math/0309441}{arXiv:math/0309441}).
+
+\bibitem{Heckel2020}
+A.~Heckel,
+Sharp concentration of the equitable chromatic number of dense random graphs,
+\emph{Combin.\ Probab.\ Comput.} \textbf{29} (2020), no.~2, 213--233
+(preprint \href{https://arxiv.org/abs/1712.07407}{arXiv:1712.07407}).
+
+\bibitem{Heckel2021}
+A.~Heckel,
+Non-concentration of the chromatic number of a random graph,
+\emph{J.\ Amer.\ Math.\ Soc.} \textbf{34} (2021), no.~1, 245--260
+(preprint \href{https://arxiv.org/abs/1906.11808}{arXiv:1906.11808}).
+
+\bibitem{HeckelPanagiotou2024}
+A.~Heckel and K.~Panagiotou,
+Colouring random graphs: Tame colourings,
+preprint (June 2023, revised September 2024), \href{https://arxiv.org/abs/2306.07253}{arXiv:2306.07253}.
+
+\bibitem{HeckelRiordan2023}
+A.~Heckel and O.~Riordan,
+How does the chromatic number of a random graph vary?,
+\emph{J.\ Lond.\ Math.\ Soc.\ (2)} \textbf{108} (2023), no.~5, 1769--1815
+(preprint \href{https://arxiv.org/abs/2103.14014}{arXiv:2103.14014}).
+
+\bibitem{Hoeffding1963}
+W.~Hoeffding,
+Probability inequalities for sums of bounded random variables,
+\emph{J.\ Amer.\ Statist.\ Assoc.} \textbf{58} (1963), no.~301, 13--30.
+
+\bibitem{IllingworthWood2024}
+F.~Illingworth and D.~R.~Wood,
+Dominating $K_t$-Models,
+preprint (May 2024), \href{https://arxiv.org/abs/2405.14299}{arXiv:2405.14299}.
+
+\bibitem{JKLP1993}
+S.~Janson, D.~E.~Knuth, T.~\L uczak, and B.~Pittel,
+The birth of the giant component,
+\emph{Random Structures Algorithms} \textbf{4} (1993), no.~3, 233--358
+(preprint \href{https://arxiv.org/abs/math/9310236}{arXiv:math/9310236}).
+
+\bibitem{JoagDevProschan1983}
+K.~Joag-Dev and F.~Proschan,
+Negative association of random variables, with applications,
+\emph{Ann.\ Statist.} \textbf{11} (1983), no.~1, 286--295.
+
+\bibitem{KarpSipser1981}
+R.~M.~Karp and M.~Sipser,
+Maximum matchings in sparse random graphs,
+in \emph{Proc.\ 22nd Annual Symposium on Foundations of Computer Science (FOCS 1981)},
+IEEE, 1981, pp.~364--375.
+
+\bibitem{KrivelevichSudakov2009}
+M.~Krivelevich and B.~Sudakov,
+Minors in expanding graphs,
+\emph{Geom.\ Funct.\ Anal.} \textbf{19} (2009), no.~1, 294--331
+(preprint \href{https://arxiv.org/abs/0707.0133}{arXiv:0707.0133}).
+
+\bibitem{MartinYeo2018}
+J.~B.~Martin and D.~Yeo,
+Critical random forests,
+\emph{ALEA Lat.\ Am.\ J.\ Probab.\ Math.\ Stat.} \textbf{15} (2018), 913--960
+(preprint \href{https://arxiv.org/abs/1709.07514}{arXiv:1709.07514}).
+
+\bibitem{McDiarmid1989}
+C.~McDiarmid,
+On the method of bounded differences,
+in \emph{Surveys in Combinatorics, 1989},
+London Math.\ Soc.\ Lecture Note Ser., vol.~141,
+Cambridge Univ.\ Press, Cambridge, 1989, pp.~148--188.
+
+\bibitem{ShamirSpencer1987}
+E.~Shamir and J.~Spencer,
+Sharp concentration of the chromatic number on random graphs $G_{n, p}$,
+\emph{Combinatorica} \textbf{7} (1987), no.~1, 121--129.
+
+\bibitem{Wales2021}
+M.~Wales,
+Bipartite clique minors in graphs of large Hadwiger number,
+preprint (July 2021), \href{https://arxiv.org/abs/2107.06716}{arXiv:2107.06716}.
+
+\end{thebibliography}
+
+\end{document}
